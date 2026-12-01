@@ -692,7 +692,7 @@ The combinations of KEM and KDF in these examples are ones for which
 
 * JSEP {{?RFC9429}}: which attributes are generated and when.
 
-* The WebRTC API {{?WEBRTC}} exposes the state of the DTLS transport,
+* The WebRTC API {{WEBRTC}} exposes the state of the DTLS transport,
   and the connection state of the PeerConnection depends on it.  With
   this mechanism the transport object exists whether or not a DTLS
   handshake is performed, and is connected once the keys have been
