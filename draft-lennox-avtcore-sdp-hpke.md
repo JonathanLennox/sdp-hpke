@@ -33,6 +33,10 @@ author:
     fullname: Martin Thomson
     organization: Mozilla
     email: mt@lowentropy.net
+ -
+    fullname: Philipp Hancke
+    organization: Independent
+    email: philipp.hancke@googlemail.com
 
 normative:
 
@@ -941,5 +945,4 @@ Other:
 # Acknowledgments
 {:numbered="false"}
 
-Philipp Hancke implemented a prototype of this mechanism in libwebrtc
-and contributed to its design.
+TODO acknowledge.
