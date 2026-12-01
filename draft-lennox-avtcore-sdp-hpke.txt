@@ -6,6 +6,8 @@ Audio/Video Transport Core Maintenance                         J. Lennox
 Internet-Draft                                          8x8, Inc / Jitsi
 Intended status: Standards Track                              M. Thomson
 Expires: 4 June 2027                                             Mozilla
+                                                               P. Hancke
+                                                             Independent
                                                          1 December 2026
 
 
@@ -1153,8 +1155,7 @@ Open Issues
 
 Acknowledgments
 
-   Philipp Hancke implemented a prototype of this mechanism in libwebrtc
-   and contributed to its design.
+   TODO acknowledge.
 
 Authors' Addresses
 
@@ -1166,3 +1167,8 @@ Authors' Addresses
    Martin Thomson
    Mozilla
    Email: mt@lowentropy.net
+
+
+   Philipp Hancke
+   Independent
+   Email: philipp.hancke@googlemail.com
