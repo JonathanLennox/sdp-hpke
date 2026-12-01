@@ -37,6 +37,14 @@ author:
 normative:
 
 informative:
+  WEBRTC:
+    title: "WebRTC: Real-Time Communication in Browsers"
+    target: https://www.w3.org/TR/webrtc/
+    date: 2025-03-13
+    author:
+      - org: W3C
+    seriesinfo:
+      W3C: Recommendation
 
 
 --- abstract
@@ -551,16 +559,19 @@ The combinations of KEM and KDF in these examples are ones for which
 * One export producing the SRTP master keys and master salts for both
   directions, of the lengths required by the chosen crypto suite.  The
   layout follows {{Section 4.2 of RFC5764}}, with the HPKE recipient
-  (the offerer) in the place of the client: recipient write key, sender
-  write key, recipient salt, sender salt.
+  in the place of the client: recipient write key, sender write key,
+  recipient salt, sender salt.  The HPKE recipient is the offerer in
+  the exchange that established the HPKE context, which is not
+  necessarily the offerer in the exchange that chose the suite
+  ({{adding-srtp}}).
 
 * The exporter context includes the offered list of SRTP crypto suites
   and the chosen suite, from the offer and answer in which the suite
   was chosen.  A modification of either in signaling results in
   different keys.
 
-* The encoding of the exporter context.  The label is
-  "EXTRACTOR-webrtc-hpke-srtp".
+* The encoding of the exporter context.  It begins with the string
+  "sdp-hpke srtp".
 
 * The same keys are used for SRTP and SRTCP, as in {{RFC5764}}.
 
@@ -577,25 +588,36 @@ The combinations of KEM and KDF in these examples are ones for which
 
 **To be written:**
 
-* One 32-byte export.
+* One 32-byte export for each hash algorithm used by the DTLS cipher
+  suites that the endpoint supports, for example SHA-256 and SHA-384.
+  Each is a PSK for use with that hash algorithm only.
 
-* The encoding of the exporter context.  The label is
-  "EXTRACTOR-webrtc-hpke-dtls-psk".
+* The encoding of the exporter context.  It begins with the string
+  "sdp-hpke dtls psk" and names the hash algorithm.
+
+* An endpoint that does not use DTLS exports no PSK.
 
 
 # DTLS with the Exported Pre-Shared Key {#dtls-psk}
 
 **To be written:**
 
-* DTLS 1.3 {{!RFC9147}} uses the exported key as an external PSK
-  {{!RFC9846}}, imported using {{!RFC9258}} with the external
-  identity "webrtc", the context "webrtc-dtls" and SHA-256.
+* DTLS 1.3 {{!RFC9147}} uses the exported keys as external PSKs
+  {{!RFC9846}}, one for each hash algorithm ({{dtls-export}}).  The
+  PSK identities are "sdp-hpke sha256" and "sdp-hpke sha384".
 
-* DTLS 1.2 is not supported.  External PSKs must not be imported for
-  DTLS 1.2 ({{Section 5.1 of RFC9258}}), DTLS 1.2 would need the PSK
-  cipher suites of {{?RFC4279}} instead, and a DTLS 1.2 handshake takes
-  two round trips even with a PSK.  An offerer that cannot do DTLS 1.3
-  does not offer this mechanism.
+* How the requirements of {{RFC9846}} for external PSKs are met: each
+  PSK is associated with one hash algorithm
+  ({{Section 4.3.11 of RFC9846}}), is used only with DTLS 1.3
+  ({{Appendix F.7 of RFC9846}}), and is known to exactly two endpoints
+  ({{Appendix F.8 of RFC9846}}), each of which takes one DTLS role on
+  the transport.
+
+* DTLS 1.2 is not supported.  It would need the PSK cipher suites of
+  {{?RFC4279}} and a key separate from the one used with DTLS 1.3, and
+  a DTLS 1.2 handshake takes two round trips even with a PSK.  An
+  endpoint that cannot do DTLS 1.3 can use this mechanism for SRTP
+  only.
 
 * Certificates are not sent or requested.  A handshake that does not
   select the PSK fails.
@@ -605,14 +627,17 @@ The combinations of KEM and KDF in these examples are ones for which
 * The handshake uses the "psk_dhe_ke" key exchange mode with a
   classical group such as X25519.  The post-quantum part comes from the
   PSK, so a hybrid group is not needed, and each flight still fits in
-  one packet.  Widely used implementations do not support "psk_ke":
-  BoringSSL offers and accepts only "psk_dhe_ke" and requires a key
-  share.
+  one packet.  The (EC)DHE exchange is there because widely used
+  implementations require it, not for what it adds ({{sec-fs}}):
+  BoringSSL offers and accepts only "psk_dhe_ke", NSS offers only
+  "psk_dhe_ke", and Bouncy Castle selects only "psk_dhe_ke" as a
+  server.
 
 * The "use_srtp" extension is not used.
 
-* The DTLS handshake is performed at the start, even when nothing but
-  SRTP uses the transport yet.
+* A session with no use for DTLS other than SRTP keying does not
+  perform a DTLS handshake at all.  An endpoint that supports only
+  SRTP needs no DTLS implementation; it rejects media that needs DTLS.
 
 **Open questions:**
 
@@ -620,6 +645,16 @@ The combinations of KEM and KDF in these examples are ones for which
   support it.  The client can offer both modes
   ({{Section 4.3.9 of RFC9846}}) and the server selects "psk_ke" by
   sending no "key_share" in its ServerHello.
+
+* Whether the PSKs are instead imported using {{?RFC9258}}, which
+  {{?RFC9257}} recommends ({{Section 6 of RFC9257}}).  The exports in
+  {{dtls-export}} already give a separate key for each hash algorithm,
+  bound to this exchange.  Imported PSKs need support in the DTLS
+  implementation, because they use a different binder key, and that
+  support is not yet common.  The importer's context would also have
+  to contain a channel binding ({{Section 5.1 of RFC9258}}).
+
+* The hash algorithms for which PSKs are exported.
 
 * Whether early data can be sent with the external PSK, so that the
   first SCTP packets accompany the ClientHello.
@@ -657,7 +692,18 @@ The combinations of KEM and KDF in these examples are ones for which
 
 * JSEP {{?RFC9429}}: which attributes are generated and when.
 
+* The WebRTC API {{?WEBRTC}} exposes the state of the DTLS transport,
+  and the connection state of the PeerConnection depends on it.  With
+  this mechanism the transport object exists whether or not a DTLS
+  handshake is performed, and is connected once the keys have been
+  derived from the answer.  The keys are not exposed to the
+  application.  The changes to the API are for the W3C to define.
+
 **Open questions:**
+
+* What the API reports when a DTLS handshake fails on a transport
+  whose SRTP keys are in use, for example when a data channel is added
+  to a session that is already carrying media.
 
 * The lifetime of the offerer's key pair: one for each offer, or one
   for the life of the PeerConnection.  The second is simpler with
@@ -758,7 +804,17 @@ chooses a weaker one results in different keys at the two endpoints.
 
 * With "psk_dhe_ke", a recording of the DTLS association is protected
   against later disclosure of the PSK by the classical (EC)DHE
-  exchange, not against a quantum attacker.  It gives SRTP nothing.
+  exchange, not against a quantum attacker.  That protection matters
+  only while the DTLS traffic secrets are better protected than the
+  PSK, and both are held by the same endpoints for the same time.  It
+  gives SRTP nothing.
+
+* If "psk_ke" is allowed ({{dtls-psk}}), DTLS that uses it is not
+  forward secret with respect to the PSK
+  ({{Appendix F.1 of RFC9846}}): anyone who obtains the PSK can decrypt
+  a recording of the DTLS association.  As with the SRTP keys, this is
+  acceptable because the PSK exists only for the lifetime of one
+  transport.
 
 ## Post-Quantum Security
 
@@ -859,6 +915,10 @@ Key derivation and DTLS ({{key-derivation}}, {{dtls-psk}}):
 
 * Allowing "psk_ke" as well.
 
+* Use of the external PSK importer.
+
+* Hash algorithms for which PSKs are exported.
+
 * Early data.
 
 Key lifetime and reuse:
@@ -871,6 +931,9 @@ Key lifetime and reuse:
 Other:
 
 * Identity assertions without a fingerprint ({{webrtc}}).
+
+* What the WebRTC API reports when a DTLS handshake fails after SRTP
+  is keyed ({{webrtc}}).
 
 * Measurements from the prototype ({{intro}}).
 
