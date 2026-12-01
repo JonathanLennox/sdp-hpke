@@ -157,9 +157,31 @@ the same transport, a later offer and answer choose the SRTP crypto
 suite, and SRTP keys are exported from the HPKE context that was
 established at the start; the key exchange is not repeated.
 
-**To be written:**
+{{fig-exchange}} shows the exchange between an offerer behind a NAT
+and an ICE-lite answerer, with a data channel, the offerer as DTLS
+client, and DTLS embedded in STUN {{?I-D.hancke-webrtc-sped}}.  The
+key exchange is post-quantum, yet every DTLS flight fits in one packet.
 
-* A figure showing the exchange.
+~~~
+Offerer                                     Answerer
+  |                                             |
+  |--- SDP Offer (hpke:pk MLKEM768-X25519) ---->|
+  |<-1 SDP Answer (hpke:enc, passive) ----------|
+  |                                             |
+  |--- ICE Check + ClientHello (PSK, X25519) -->|
+  |    ANSWERER MEDIA READY (1.5RTT)            |
+  |                                             |
+  |<-2 ICE Response + DTLS ServerHello/Fin -----|
+  |<== SRTP ====================================|
+  |    OFFERER MEDIA/DATA READY (2RTT)          |
+  |                                             |
+  |=== SRTP ===================================>|
+  |--- DTLS Finished + DCEP + "hello" --------->|
+  |    ANSWERER DATA READY (2.5RTT)             |
+  |                                             |
+  |<-- DTLS ACK + DCEP ACK + "world" -----------|
+~~~
+{: #fig-exchange title="Offer/answer with HPKE"}
 
 
 # The "hpke" SDP Attribute {#sdp-attribute}
