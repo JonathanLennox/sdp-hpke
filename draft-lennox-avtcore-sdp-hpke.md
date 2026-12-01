@@ -548,15 +548,19 @@ The combinations of KEM and KDF in these examples are ones for which
   can be in the exchange that establishes the HPKE context or in a
   later one ({{adding-srtp}}).
 
-* One export for each direction, producing an SRTP master key and
-  master salt of the lengths required by the chosen crypto suite.
+* One export producing the SRTP master keys and master salts for both
+  directions, of the lengths required by the chosen crypto suite.  The
+  layout follows {{Section 4.2 of RFC5764}}, with the HPKE recipient
+  (the offerer) in the place of the client: recipient write key, sender
+  write key, recipient salt, sender salt.
 
 * The exporter context includes the offered list of SRTP crypto suites
   and the chosen suite, from the offer and answer in which the suite
   was chosen.  A modification of either in signaling results in
   different keys.
 
-* The labels and encoding of the exporter context.
+* The encoding of the exporter context.  The label is
+  "EXTRACTOR-webrtc-hpke-srtp".
 
 * The same keys are used for SRTP and SRTCP, as in {{RFC5764}}.
 
@@ -575,7 +579,8 @@ The combinations of KEM and KDF in these examples are ones for which
 
 * One 32-byte export.
 
-* The label and encoding of the exporter context.
+* The encoding of the exporter context.  The label is
+  "EXTRACTOR-webrtc-hpke-dtls-psk".
 
 
 # DTLS with the Exported Pre-Shared Key {#dtls-psk}
@@ -583,39 +588,38 @@ The combinations of KEM and KDF in these examples are ones for which
 **To be written:**
 
 * DTLS 1.3 {{!RFC9147}} uses the exported key as an external PSK
-  {{!RFC9846}}.
+  {{!RFC9846}}, imported using {{!RFC9258}} with the external
+  identity "webrtc", the context "webrtc-dtls" and SHA-256.
+
+* DTLS 1.2 is not supported.  External PSKs must not be imported for
+  DTLS 1.2 ({{Section 5.1 of RFC9258}}), DTLS 1.2 would need the PSK
+  cipher suites of {{?RFC4279}} instead, and a DTLS 1.2 handshake takes
+  two round trips even with a PSK.  An offerer that cannot do DTLS 1.3
+  does not offer this mechanism.
 
 * Certificates are not sent or requested.  A handshake that does not
   select the PSK fails.
 
 * DTLS roles are determined by "setup" {{!RFC4145}} as in {{RFC8842}}.
 
-* The handshake uses the "psk_ke" key exchange mode.  The client
-  offers only that mode and sends no "key_share" extension, so there
-  is no (EC)DHE exchange.  The PSK already has the properties that the
-  KEM provides, and an (EC)DHE exchange would not add to them
-  ({{sec-fs}}).  Both the ClientHello and the ServerHello are smaller
-  as a result.
+* The handshake uses the "psk_dhe_ke" key exchange mode with a
+  classical group such as X25519.  The post-quantum part comes from the
+  PSK, so a hybrid group is not needed, and each flight still fits in
+  one packet.  Widely used implementations do not support "psk_ke":
+  BoringSSL offers and accepts only "psk_dhe_ke" and requires a key
+  share.
 
 * The "use_srtp" extension is not used.
 
-* A session with no use for DTLS other than SRTP keying does not
-  perform a DTLS handshake at all.
+* The DTLS handshake is performed at the start, even when nothing but
+  SRTP uses the transport yet.
 
 **Open questions:**
 
-* Whether DTLS 1.2 is supported.
-
-* Whether the PSK is imported using {{?RFC9258}}.
-
-* The PSK identity, and the hash associated with the PSK.
-
-* Whether DTLS implementations support "psk_ke".  If support is not
-  common enough to require it, the client can offer both "psk_ke" and
-  "psk_dhe_ke" ({{Section 4.3.9 of RFC9846}}).  It then has to send a
-  "key_share" extension, and the server chooses: it selects "psk_ke"
-  by sending no "key_share" in its ServerHello.  The cost is a
-  classical key share in the ClientHello that might not be used.
+* Whether "psk_ke" is allowed as well, for implementations that
+  support it.  The client can offer both modes
+  ({{Section 4.3.9 of RFC9846}}) and the server selects "psk_ke" by
+  sending no "key_share" in its ServerHello.
 
 * Whether early data can be sent with the external PSK, so that the
   first SCTP packets accompany the ClientHello.
@@ -747,26 +751,22 @@ chooses a weaker one results in different keys at the two endpoints.
   keys when the transport ends.  After that, compromise of an endpoint
   does not reveal the keys for the session.
 
-* DTLS with "psk_ke" is not forward secret with respect to the PSK
-  ({{Appendix F.1 of RFC9846}}): anyone who obtains the PSK can
-  decrypt a recording of the DTLS association.  The same is true of
-  the SRTP keys and SRTP.  This is acceptable because the PSK is not a
-  long-term secret; it exists only for the lifetime of one transport
-  and is deleted with it.
+* SRTP is not forward secret with respect to the SRTP keys: anyone
+  who obtains them can decrypt a recording.  This is acceptable
+  because they are not long-term secrets; they exist only for the
+  lifetime of one transport and are deleted with it.
 
-* Why an (EC)DHE exchange in the DTLS handshake is not used.  It would
-  protect a recording of the DTLS association against later disclosure
-  of the PSK, but only while the DTLS traffic secrets are better
-  protected than the PSK, and both are held by the same endpoints for
-  the same time.  It would give SRTP nothing.
+* With "psk_dhe_ke", a recording of the DTLS association is protected
+  against later disclosure of the PSK by the classical (EC)DHE
+  exchange, not against a quantum attacker.  It gives SRTP nothing.
 
 ## Post-Quantum Security
 
 **To be written:**
 
-* All confidentiality depends on the KEM, since the DTLS handshake
-  has no key exchange of its own.  The consequences of offering a KEM
-  that is not a hybrid.
+* All post-quantum confidentiality depends on the KEM, since the
+  DTLS handshake uses a classical group.  The consequences of offering
+  a KEM that is not a hybrid.
 
 ## Loss of Certificate-Based Properties
 
@@ -857,14 +857,7 @@ Key derivation and DTLS ({{key-derivation}}, {{dtls-psk}}):
 
 * Support for the SRTP MKI ({{srtp-keys}}).
 
-* DTLS 1.2.
-
-* Use of the external PSK importer.
-
-* PSK identity and hash.
-
-* Implementation support for "psk_ke", and offering "psk_dhe_ke" as
-  well.
+* Allowing "psk_ke" as well.
 
 * Early data.
 
