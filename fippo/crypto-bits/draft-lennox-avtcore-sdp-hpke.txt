@@ -1,0 +1,1106 @@
+
+
+
+
+Audio/Video Transport Core Maintenance                         J. Lennox
+Internet-Draft                                          8x8, Inc / Jitsi
+Intended status: Standards Track                              M. Thomson
+Expires: 4 June 2027                                             Mozilla
+                                                         1 December 2026
+
+
+   Establishing SRTP and DTLS Keys Using Hybrid Public Key Encryption
+            (HPKE) in the Session Description Protocol (SDP)
+                  draft-lennox-avtcore-sdp-hpke-latest
+
+Abstract
+
+   This document defines how to use Hybrid Public Key Encryption (HPKE)
+   in a Session Description Protocol (SDP) offer/answer exchange to
+   establish a secret shared by the two endpoints.  Keys for the Secure
+   Real-time Transport Protocol (SRTP) are exported from that secret, so
+   that media does not wait for a Datagram Transport Layer Security
+   (DTLS) handshake.  A pre-shared key for DTLS is also exported, so
+   that any DTLS association in the session is authenticated without
+   certificates and does not need to carry a post-quantum key exchange.
+
+About This Document
+
+   This note is to be removed before publishing as an RFC.
+
+   Status information for this document may be found at
+   https://datatracker.ietf.org/doc/draft-lennox-avtcore-sdp-hpke/.
+
+   Discussion of this document takes place on the Audio/Video Transport
+   Core Maintenance Working Group mailing list (mailto:avt@ietf.org),
+   which is archived at https://mailarchive.ietf.org/arch/browse/avt/.
+   Subscribe at https://www.ietf.org/mailman/listinfo/avt/.
+
+   Source for this draft and an issue tracker can be found at
+   https://github.com/JonathanLennox/sdp-hpke.
+
+Status of This Memo
+
+   This Internet-Draft is submitted in full conformance with the
+   provisions of BCP 78 and BCP 79.
+
+   Internet-Drafts are working documents of the Internet Engineering
+   Task Force (IETF).  Note that other groups may also distribute
+   working documents as Internet-Drafts.  The list of current Internet-
+   Drafts is at https://datatracker.ietf.org/drafts/current/.
+
+   Internet-Drafts are draft documents valid for a maximum of six months
+   and may be updated, replaced, or obsoleted by other documents at any
+   time.  It is inappropriate to use Internet-Drafts as reference
+   material or to cite them other than as "work in progress."
+
+   This Internet-Draft will expire on 4 June 2027.
+
+Copyright Notice
+
+   Copyright (c) 2026 IETF Trust and the persons identified as the
+   document authors.  All rights reserved.
+
+   This document is subject to BCP 78 and the IETF Trust's Legal
+   Provisions Relating to IETF Documents (https://trustee.ietf.org/
+   license-info) in effect on the date of publication of this document.
+   Please review these documents carefully, as they describe your rights
+   and restrictions with respect to this document.  Code Components
+   extracted from this document must include Revised BSD License text as
+   described in Section 4.e of the Trust Legal Provisions and are
+   provided without warranty as described in the Revised BSD License.
+
+Table of Contents
+
+   1.  Introduction
+   2.  Conventions and Definitions
+   3.  Overview
+   4.  The "hpke" SDP Attribute
+   5.  SDP Offer/Answer Procedures
+     5.1.  Generating the Initial Offer
+     5.2.  Generating the Answer
+     5.3.  Offerer Processing of the Answer
+     5.4.  Subsequent Offers and Answers
+       5.4.1.  Adding SRTP to an Existing Transport
+       5.4.2.  Adding DTLS to an Existing Transport
+     5.5.  Multiple Answers and Forking
+     5.6.  BUNDLE and Multiple Transports
+   6.  Key Derivation
+     6.1.  HPKE Context
+     6.2.  SRTP Keys
+     6.3.  DTLS Pre-Shared Key
+   7.  DTLS with the Exported Pre-Shared Key
+   8.  Packets Received Before the Answer
+   9.  WebRTC Considerations
+   10. Security Considerations
+     10.1.  Authentication Model
+     10.2.  Reuse of Keys
+     10.3.  Binding to the Session
+     10.4.  Downgrade
+     10.5.  Forward Secrecy
+     10.6.  Post-Quantum Security
+     10.7.  Loss of Certificate-Based Properties
+   11. IANA Considerations
+   12. References
+     12.1.  Normative References
+     12.2.  Informative References
+   Open Issues
+   Acknowledgments
+   Authors' Addresses
+
+1.  Introduction
+
+      This is an outline.  Unfinished material is marked in one of two
+      ways.
+
+      "To be written" lists describe text that is still to be drafted,
+      where the authors have a proposal for what it will say.
+
+      "Open questions" lists describe design choices for which the
+      authors do not yet have a proposal.  Appendix "Open Issues" is an
+      index of all of them.
+
+      Text that is in neither kind of list is draft text.  All of it,
+      including the proposals, is open to change.
+
+   *To be written:* the motivation, covering the following points.
+
+   *  DTLS-SRTP [RFC5763] [RFC5764] delays media by the length of a DTLS
+      handshake after connectivity is established.
+
+   *  Post-quantum key exchange makes the handshake worse.  The key
+      shares for X25519MLKEM768 [I-D.ietf-tls-ecdhe-mlkem] are 1216
+      bytes from the client and 1120 bytes from the server, which pushes
+      each DTLS flight past a single packet.
+
+   *  The signaling exchange has no such size limit, and it already
+      authenticates the DTLS handshake by carrying certificate
+      fingerprints [RFC8122].  Performing the key encapsulation in
+      signaling removes the large key shares from the media path.
+
+   *  Unlike SDP Security Descriptions [RFC4568], no key appears in the
+      SDP.  A signaling path that observes the exchange learns only a
+      public key and a ciphertext.
+
+   *  HPKE is used because it is an already specified and analyzed way
+      to establish shared secrets from a public key, not because
+      anything is encrypted with it.
+
+   *  The cost: keys are not available until the answer has been
+      received.  DTLS-SRTP can complete a handshake before the answer
+      arrives, because the fingerprint is only checked at the end
+      (Section 8).
+
+   *  Relationship to earlier work on carrying the DTLS handshake itself
+      in SDP [I-D.rescorla-dtls-in-sdp].
+
+   *  Relationship to other work on reducing the cost of setup:
+      embedding DTLS in STUN [I-D.hancke-webrtc-sped], SCTP negotiation
+      in SDP [I-D.hancke-tsvwg-snap], and unsigned certificates
+      [RFC9925], which remove the signature from a certificate that is
+      authenticated only by its fingerprint.
+
+   *Open questions:*
+
+   *  Whether to include measurements from the libwebrtc prototype.
+
+2.  Conventions and Definitions
+
+   The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+   "SHOULD", "SHOULD NOT", "RECOMMENDED", "NOT RECOMMENDED", "MAY", and
+   "OPTIONAL" in this document are to be interpreted as described in
+   BCP 14 [RFC2119] [RFC8174] when, and only when, they appear in all
+   capitals, as shown here.
+
+   *To be written:*
+
+   *  Terminology from HPKE [HPKE] (KEM, public key, encapsulated secret
+      "enc", exporter) and from SDP offer/answer [RFC3264] (offerer,
+      answerer).
+
+3.  Overview
+
+   1.  The offerer generates a fresh KEM key pair and includes the
+       public key in its offer.  An offerer that supports more than one
+       KEM can include a public key for each.  If the offer includes RTP
+       media, it also lists the SRTP crypto suites the offerer supports.
+       The offer also contains everything needed for DTLS-SRTP, since
+       the offerer does not know whether the answerer supports this
+       specification.
+
+   2.  An answerer that supports this specification chooses one of the
+       offered public keys and one of the KDFs offered with it,
+       encapsulates to the public key, and includes the encapsulated
+       secret in the answer, identifying the public key and KDF it used.
+       If SRTP crypto suites were offered, it includes its choice of
+       one.  Its answer contains no certificate fingerprint.
+
+   3.  Both endpoints export a DTLS pre-shared key (PSK) from the HPKE
+       context and, if an SRTP crypto suite was chosen, SRTP keys for
+       each direction.
+
+   4.  SRTP packets can be sent as soon as a path is available.  No DTLS
+       handshake is performed for SRTP.
+
+   5.  If the session uses DTLS for anything else (for example, a WebRTC
+       data channel), the DTLS handshake uses the exported PSK and no
+       certificates.
+
+   An answerer that does not support this specification ignores the
+   attribute, and the session uses DTLS-SRTP as it does today.
+
+   The key exchange and the choice of SRTP crypto suite are separate.  A
+   session that starts with only a data channel performs the key
+   exchange without choosing an SRTP crypto suite.  If RTP media is
+   later added to the same transport, a later offer and answer choose
+   the SRTP crypto suite, and SRTP keys are exported from the HPKE
+   context that was established at the start; the key exchange is not
+   repeated.
+
+   *To be written:*
+
+   *  A figure showing the exchange.
+
+4.  The "hpke" SDP Attribute
+
+   The syntax below is a sketch.  It follows the prototype, except that
+   the prototype carries the SRTP crypto suites in the "pk" and "enc"
+   forms.
+
+   attribute  =/ hpke-attribute
+
+   hpke-attribute = "hpke:" ( hpke-pk / hpke-enc / hpke-existing /
+                              hpke-srtp )
+
+   hpke-pk       = "pk"   SP tag SP kem-name SP kdf-list SP 1*base64
+   hpke-enc      = "enc"  SP tag SP kem-name SP kdf-name SP 1*base64
+   hpke-existing = "existing"
+   hpke-srtp     = "srtp" 1*( SP srtp-crypto-suite )
+
+   kem-name      = token
+   kdf-list      = kdf-name *( "," kdf-name )
+   kdf-name      = token
+                   ; tag, base64 and srtp-crypto-suite are defined
+                   ; in [RFC4568]
+
+            Figure 1: Sketch of the ABNF for the hpke attribute
+
+   An offer can contain more than one "hpke:pk" attribute, in order of
+   preference, each with a different KEM.  Each has a tag that is unique
+   among the "hpke:pk" attributes in the offer.  The answer contains at
+   most one "hpke:enc" attribute, which carries the tag of the "hpke:pk"
+   attribute that the answerer used.  This is how the "crypto" attribute
+   identifies the answerer's choice (Section 5.1.2 of [RFC4568]).
+
+   A public key is specific to a KEM but not to a KDF.  Each "hpke:pk"
+   attribute therefore lists the HPKE KDFs that the offerer supports for
+   use with that public key, in order of preference, and "hpke:enc"
+   names the one that the answerer used.  Oblivious HTTP [RFC9458] key
+   configurations are structured in the same way (Section 3.1 of
+   [RFC9458]).  The HPKE AEAD is not signaled; it is always the export-
+   only AEAD, since nothing is encrypted with HPKE.
+
+   The SRTP crypto suite is negotiated with the "hpke:srtp" form, which
+   is independent of the key exchange.  In an offer it lists the SRTP
+   crypto suites the offerer supports, in order of preference; in an
+   answer it contains the one suite the answerer chose.  It is absent
+   when there is no SRTP to protect, and it can appear in a later offer
+   and answer that contain neither "hpke:pk" nor a new encapsulated
+   secret.
+
+   Once keys have been established for a transport, later offers and
+   answers contain the "hpke:existing" form in place of "hpke:pk" and
+   "hpke:enc".  It has no parameters, and means that the keys
+   established by the previous offer and answer continue to be used.
+   The name follows the "existing" value of the "connection" attribute
+   (Section 5 of [RFC4145]), which says the same of a transport
+   connection.
+
+   For example, an offer with two public keys and RTP media contains:
+
+   a=hpke:pk 1 MLKEM1024-P384 HKDF-SHA384 <1665 bytes, base64>
+   a=hpke:pk 2 MLKEM768-X25519 SHAKE256,HKDF-SHA256 <1216 bytes, base64>
+   a=hpke:srtp AEAD_AES_256_GCM AEAD_AES_128_GCM
+
+   and an answer that uses the second public key with HKDF-SHA256
+   contains:
+
+   a=hpke:enc 2 MLKEM768-X25519 HKDF-SHA256 <1120 bytes, base64>
+   a=hpke:srtp AEAD_AES_128_GCM
+
+   An offer and answer for a session with only a data channel contain
+   the "hpke:pk" and "hpke:enc" lines above and no "hpke:srtp".
+
+   A later offer and answer that keep the same keys each contain:
+
+   a=hpke:existing
+   a=hpke:srtp AEAD_AES_128_GCM
+
+   If that session had started with only a data channel, a later offer
+   that adds RTP media to the same transport contains:
+
+   a=hpke:existing
+   a=hpke:srtp AEAD_AES_256_GCM AEAD_AES_128_GCM
+
+   and its answer contains "hpke:existing" and the one SRTP crypto suite
+   chosen.
+
+   The combinations of KEM and KDF in these examples are ones for which
+   [HPKE-PQ] has test vectors (Appendix A of [HPKE-PQ]).  They are not a
+   recommendation.
+
+   *To be written:*
+
+   *  The final ABNF and the definition of each field.
+
+   *  Guidance on how many public keys to offer.  Each one adds its full
+      size to the offer, and the offerer generates a key pair for each.
+
+   *Open questions:*
+
+   *  Whether this is one "hpke" attribute with "pk", "enc", "existing"
+      and "srtp" forms, as sketched, or separate attributes.
+
+   *  How the answerer's choice among several public keys is identified:
+      a tag, as sketched, or the KEM name alone (which requires that an
+      offer not contain two public keys for the same KEM).  With a tag,
+      whether "hpke:enc" also repeats the KEM name.
+
+   *  Whether "hpke:pk" and "hpke:enc" are session-level only, or
+      session- and media-level like "fingerprint", and their
+      multiplexing category [RFC8859].
+
+   *  Whether "hpke:srtp" is session-level, or media-level in the RTP
+      "m=" sections.
+
+   *  How the KEM is named.  Names in the HPKE KEM Identifiers registry
+      are not all valid SDP tokens (for example, "DHKEM(X25519, HKDF-
+      SHA256)").
+
+   *  How the KDF is named.  The names in the HPKE KDF Identifiers
+      registry that have been looked at (for example, "HKDF-SHA256" and
+      "SHAKE256") are valid SDP tokens, but whatever is decided for KEM
+      names applies here too.
+
+   *  Which KEM and which KDF are mandatory to implement.  The prototype
+      uses MLKEM768-X25519 [HPKE-PQ].
+
+   *  Which registry names the SRTP crypto suites.  The sketch uses the
+      names registered for the "crypto" attribute [RFC4568] [RFC7714],
+      as the prototype does.  That registry and the DTLS-SRTP protection
+      profile registry [RFC5764] do not have the same contents:
+
+      -  Registered for DTLS-SRTP only: the double encryption profiles
+         [RFC8723], the ARIA profiles [RFC8269], and the NULL encryption
+         profiles.
+
+      -  Registered for "crypto" only: the AES-192 and AES-256 counter
+         mode suites [RFC6188], the SEED suites [RFC5669], and
+         F8_128_HMAC_SHA1_80.
+
+      If the "crypto" registry is used, what is done about the suites
+      that only DTLS-SRTP has: register them for "crypto" as well, leave
+      them unavailable with this mechanism, or use the DTLS-SRTP
+      registry instead.  New suites are more likely to be registered for
+      DTLS-SRTP than for "crypto".
+
+5.  SDP Offer/Answer Procedures
+
+5.1.  Generating the Initial Offer
+
+   *To be written:*
+
+   *  The offerer generates a KEM key pair for each KEM it offers.
+
+   *  The offer includes one "hpke:pk" attribute for each KEM offered,
+      in order of preference, each with a unique tag and the list of
+      KDFs the offerer supports with that KEM, in order of preference.
+      It also includes "fingerprint", "setup" and "tls-id" as specified
+      in [RFC8842].
+
+   *  An offer that contains RTP media includes "hpke:srtp".
+
+   *Open questions:*
+
+   *  Whether an offer with no RTP media can include "hpke:srtp", so
+      that the suite is settled before media is added.
+
+   *  Whether the "proto" value in the "m=" line stays as it is for
+      DTLS-SRTP, given that the answerer might not perform a DTLS
+      handshake to key SRTP.  The sketch leaves it unchanged, so that an
+      answerer that does not support this specification can fall back.
+
+   *  How long the offerer's key pair lives (Section 9).
+
+5.2.  Generating the Answer
+
+   *To be written:*
+
+   *  An answerer that supports and chooses this mechanism selects one
+      "hpke:pk" attribute whose KEM it supports and one of the KDFs
+      listed in it, encapsulates to that public key, and includes a
+      single "hpke:enc" with the same tag, the KEM, and the KDF it used.
+      It omits "fingerprint".  If the session uses DTLS, it includes
+      "setup".
+
+   *  An answerer that does not choose this mechanism, or supports no
+      offered combination of KEM and KDF, omits "hpke:enc" and follows
+      [RFC8842].
+
+   *  If the offer contains "hpke:srtp" and the answerer accepts RTP
+      media, the answer includes "hpke:srtp" with the one suite chosen.
+      An answerer that supports none of the offered suites can still use
+      the mechanism for DTLS, and rejects the RTP media.
+
+   *  How the answerer selects the KEM, the KDF and the SRTP crypto
+      suite, and the weight given to the offerer's order of preference.
+
+   *  "hpke:pk" attributes that the answerer cannot parse or whose KEM
+      it does not recognize are ignored, but are still covered by the
+      binding in Section 6.
+
+   *Open questions:*
+
+   *  Whether the answerer chooses an SRTP crypto suite whenever one is
+      offered, or only when it accepts RTP media.
+
+   *  Whether an answer can use this mechanism for SRTP while keeping
+      certificate authentication for DTLS.
+
+   *  Whether the answer includes "setup" when the session has no use
+      for DTLS.  Nothing uses the DTLS roles in that case; the direction
+      of the SRTP keys comes from the offer/answer roles.  Including it
+      always is one rule instead of two, and settles the roles in case
+      DTLS is added to the transport later (Section 5.4.2).
+
+5.3.  Offerer Processing of the Answer
+
+   *To be written:*
+
+   *  If the answer contains "hpke:enc", the offerer uses the private
+      key for the "hpke:pk" with the same tag, derives keys as in
+      Section 6, and discards the private keys for the other "hpke:pk"
+      attributes.  There is no fallback to certificate authentication: a
+      DTLS handshake that does not use the PSK fails.
+
+   *  If the answer does not contain "hpke:enc", the offerer discards
+      all of the KEM private keys and uses DTLS-SRTP.
+
+   *  Handling of an "hpke:enc" whose tag, KEM or KDF does not match
+      what was offered, of more than one "hpke:enc", and of a
+      decapsulation failure.
+
+   *  Handling of an "hpke:srtp" in the answer that names a suite that
+      was not offered, or that appears without "hpke:enc".
+
+5.4.  Subsequent Offers and Answers
+
+   *To be written:*
+
+   *  Keys last for the lifetime of the transport.  ICE restart does not
+      change them.
+
+   *  While the keys are unchanged, later offers and answers do not
+      repeat the public key or the encapsulated secret.  They contain
+      "hpke:existing", which means that the keys from the previous offer
+      and answer continue.  Either endpoint can send it, in an offer or
+      an answer.
+
+   *  An offer that contains "hpke:existing" is answered with
+      "hpke:existing".  An answer does not contain "hpke:enc" unless the
+      offer contained "hpke:pk".
+
+   *  An offer with "hpke:pk" starts a new key exchange, as in
+      Section 5.1.  This is what an offer for a new transport contains.
+      "hpke:pk" is therefore the only signal for a new key exchange, and
+      "hpke:existing" needs no identifier.
+
+   *Open questions:*
+
+   *  Whether "hpke:existing" carries anything that lets an endpoint
+      detect that its peer does not hold the same keys (for example,
+      after the peer has lost state or the session has been moved to a
+      different endpoint).  As sketched it has no parameters.
+
+   *  What an answerer does with "hpke:existing" when it has no existing
+      keys.
+
+   *  Whether an offer can contain "hpke:pk" on an existing transport,
+      that is, whether rekeying is supported.
+
+   *  Whether "fingerprint" is included in later offers and answers.  In
+      the prototype neither side sends it again once the mechanism is in
+      use.
+
+5.4.1.  Adding SRTP to an Existing Transport
+
+   *To be written:*
+
+   *  When RTP media is added to a transport whose keys were established
+      without an SRTP crypto suite, the offer that adds it includes
+      "hpke:srtp" and the answer chooses a suite.  Either endpoint can
+      be the offerer in this exchange.
+
+   *  No new key pair or encapsulated secret is needed.  SRTP keys are
+      exported from the existing HPKE context (Section 6.2), which both
+      endpoints therefore retain for the lifetime of the transport.
+
+   *  The direction of each SRTP key follows the roles in the original
+      key exchange, not who sent the offer that added the media.
+
+   *Open questions:*
+
+   *  Whether the SRTP crypto suite can change once chosen for a
+      transport.  If not, later offers and answers repeat it.
+
+   *  How reuse of SRTP keys is prevented when all RTP media is removed
+      from a transport and RTP media is added again (Section 10.2).
+
+5.4.2.  Adding DTLS to an Existing Transport
+
+   *To be written:*
+
+   *  When something that needs DTLS (for example, a data channel) is
+      added to a transport that so far carried only SRTP, the DTLS
+      handshake uses the PSK exported from the existing HPKE context
+      (Section 6.3).  No new key pair or encapsulated secret is needed.
+
+   *Open questions:*
+
+   *  Where the DTLS roles come from: "setup" in the original answer, if
+      it is always included (Section 5.2), or "setup" in the offer and
+      answer that add DTLS.
+
+5.5.  Multiple Answers and Forking
+
+   *To be written:*
+
+   *  Each answerer encapsulates independently, so each answer gives the
+      offerer a distinct set of keys.
+
+   *Open questions:*
+
+   *  Whether a final answer can carry a different encapsulated secret
+      than a provisional answer from the same answerer.
+
+5.6.  BUNDLE and Multiple Transports
+
+   *To be written:*
+
+   *  With BUNDLE [RFC9143] there is one transport and one set of keys.
+
+   *Open questions:*
+
+   *  Whether sessions with more than one transport are supported.  Each
+      transport needs distinct keys, from either a key exchange for each
+      transport or one key exchange with a separate export for each.
+
+6.  Key Derivation
+
+6.1.  HPKE Context
+
+   *To be written:*
+
+   *  The answerer is the HPKE sender and the offerer is the HPKE
+      recipient.  Base mode is used.
+
+   *  The HPKE KEM is that of the "hpke:pk" attribute that the answerer
+      chose, and the HPKE KDF is the one named in "hpke:enc".  The AEAD
+      is the export-only AEAD.
+
+   *  The "info" input binds the context to the key exchange.  It
+      includes every "hpke:pk" attribute in the offer (tag, KEM, list of
+      KDFs and public key) and the tag the answerer chose.  A
+      modification of any of these in signaling results in different
+      keys.  The KDF the answerer chose is bound by HPKE itself, since
+      its identifier is part of the key schedule.
+
+   *  The SRTP crypto suites are not part of "info", because they can be
+      negotiated after the context is established.  They are bound when
+      SRTP keys are exported (Section 6.2).
+
+   *  The encoding of "info".
+
+   *  The context, or its exporter secret, is retained for the lifetime
+      of the transport.
+
+   *Open questions:*
+
+   *  What else "info" binds to this session (Section 10.3).
+
+6.2.  SRTP Keys
+
+   *To be written:*
+
+   *  SRTP keys are exported when an SRTP crypto suite is chosen, which
+      can be in the exchange that establishes the HPKE context or in a
+      later one (Section 5.4.1).
+
+   *  One export producing the SRTP master keys and master salts for
+      both directions, of the lengths required by the chosen crypto
+      suite.  The layout follows Section 4.2 of [RFC5764], with the HPKE
+      recipient (the offerer) in the place of the client: recipient
+      write key, sender write key, recipient salt, sender salt.
+
+   *  The exporter context includes the offered list of SRTP crypto
+      suites and the chosen suite, from the offer and answer in which
+      the suite was chosen.  A modification of either in signaling
+      results in different keys.
+
+   *  The encoding of the exporter context.  The label is "EXTRACTOR-
+      webrtc-hpke-srtp".
+
+   *  The same keys are used for SRTP and SRTCP, as in [RFC5764].
+
+   *  Any other features of DTLS-SRTP that have no equivalent here.
+
+   *Open questions:*
+
+   *  Whether the SRTP Master Key Identifier (MKI) is supported.  Both
+      SDP Security Descriptions [RFC4568] and DTLS-SRTP [RFC5764] can
+      negotiate one, but it is not clear that it is used.  The sketch
+      has no way to negotiate it.
+
+6.3.  DTLS Pre-Shared Key
+
+   *To be written:*
+
+   *  One 32-byte export.
+
+   *  The encoding of the exporter context.  The label is "EXTRACTOR-
+      webrtc-hpke-dtls-psk".
+
+7.  DTLS with the Exported Pre-Shared Key
+
+   *To be written:*
+
+   *  DTLS 1.3 [RFC9147] uses the exported key as an external PSK
+      [RFC9846], imported using [RFC9258] with the external identity
+      "webrtc", the context "webrtc-dtls" and SHA-256.
+
+   *  DTLS 1.2 is not supported.  External PSKs must not be imported for
+      DTLS 1.2 (Section 5.1 of [RFC9258]), DTLS 1.2 would need the PSK
+      cipher suites of [RFC4279] instead, and a DTLS 1.2 handshake takes
+      two round trips even with a PSK.  An offerer that cannot do DTLS
+      1.3 does not offer this mechanism.
+
+   *  Certificates are not sent or requested.  A handshake that does not
+      select the PSK fails.
+
+   *  DTLS roles are determined by "setup" [RFC4145] as in [RFC8842].
+
+   *  The handshake uses the "psk_dhe_ke" key exchange mode with a
+      classical group such as X25519.  The post-quantum part comes from
+      the PSK, so a hybrid group is not needed, and each flight still
+      fits in one packet.  Widely used implementations do not support
+      "psk_ke": BoringSSL offers and accepts only "psk_dhe_ke" and
+      requires a key share.
+
+   *  The "use_srtp" extension is not used.
+
+   *  The DTLS handshake is performed at the start, even when nothing
+      but SRTP uses the transport yet.
+
+   *Open questions:*
+
+   *  Whether "psk_ke" is allowed as well, for implementations that
+      support it.  The client can offer both modes (Section 4.3.9 of
+      [RFC9846]) and the server selects "psk_ke" by sending no
+      "key_share" in its ServerHello.
+
+   *  Whether early data can be sent with the external PSK, so that the
+      first SCTP packets accompany the ClientHello.
+
+8.  Packets Received Before the Answer
+
+   *To be written:*
+
+   *  The encapsulated secret in the answer is an input to all keys, so
+      the offerer can process nothing from the answerer until it has the
+      answer.  If the answerer is the DTLS client, its ClientHello can
+      reach the offerer before the answer does; the offerer holds it
+      until the answer arrives.  The same applies to SRTP packets from
+      the answerer.
+
+   *  When this happens.  Where the offerer is behind a NAT or firewall,
+      packets from the answerer are not delivered until the offerer has
+      the answerer's candidates, which arrive with or after the answer.
+      Where the offerer is reachable without that (a server, or a
+      relayed candidate that does not enforce permissions), packets can
+      arrive first.
+
+   *  The resulting delay, compared with DTLS-SRTP, in terms of the
+      signaling and media path delays.
+
+   *  Interaction with DTLS embedded in STUN [I-D.hancke-webrtc-sped].
+      A session with only media does not need it; a session with a data
+      channel can still use it to carry the PSK handshake.
+
+9.  WebRTC Considerations
+
+   *To be written:*
+
+   *  JSEP [RFC9429]: which attributes are generated and when.
+
+   *Open questions:*
+
+   *  The lifetime of the offerer's key pair: one for each offer, or one
+      for the life of the PeerConnection.  The second is simpler with
+      respect to JSEP state (offers that are created but never applied,
+      rollback, offers that the application copies, and multiple
+      answers); the first is what Section 10.2 favors.
+
+   *  Identity assertions in the WebRTC security architecture [RFC8827]
+      cover certificate fingerprints.  What they cover when there is no
+      fingerprint.
+
+10.  Security Considerations
+
+10.1.  Authentication Model
+
+   As with certificate fingerprints, security depends on the integrity
+   of the signaling exchange.  The offerer is authenticated by its
+   ability to decapsulate; the answerer is authenticated by the
+   encapsulated secret in the answer.  An entity that can modify
+   signaling can place itself between the endpoints, as it can with
+   DTLS-SRTP when fingerprints are not otherwise authenticated.  Unlike
+   [RFC4568], an entity that can only observe signaling learns no keys.
+
+10.2.  Reuse of Keys
+
+   The HPKE export interface provides no replay protection (Section 5.3
+   of [HPKE]): the same public key and encapsulated secret always
+   produce the same exported values.
+
+   The same applies within one transport.  Exporting SRTP keys a second
+   time with the same suite gives the same keys, so an endpoint that
+   discards its SRTP state when RTP media is removed, and starts again
+   when media is added back, would reuse keys with reset packet
+   counters.
+
+   Key generation for ML-KEM is cheap, so there is little reason to
+   cache or reuse a key pair, and the private key is best held for as
+   short a time as possible.
+
+   *To be written:*
+
+   *  The requirement not to accept an encapsulated secret more than
+      once.
+
+   *Open questions:*
+
+   *  The requirement on the freshness of the offerer's key pair, which
+      depends on the lifetime of the key pair (Section 9).
+
+   *  What state is kept, or what is added to the exporter context, to
+      prevent reuse of SRTP keys within one transport (Section 5.4.1).
+
+10.3.  Binding to the Session
+
+   *To be written:*
+
+   *  Unknown key-share and related attacks [RFC8844].
+
+   *Open questions:*
+
+   *  What the HPKE "info" needs to include to prevent them.
+
+10.4.  Downgrade
+
+   Removal of the attribute from an offer or answer results in DTLS-
+   SRTP, which is no worse than today but is not post-quantum unless
+   DTLS negotiates it.  Modification of the offered or chosen SRTP
+   crypto suite is detected by the binding in Section 6.2.
+
+   The binding in Section 6.1 covers the choice of KEM and of KDF.
+   Removing a public key or a KDF from the offer so that the answerer
+   chooses a weaker one results in different keys at the two endpoints.
+
+   *To be written:*
+
+   *  What that protection assumes about the weakest KEM and KDF the
+      offerer is willing to offer.
+
+10.5.  Forward Secrecy
+
+   *To be written:*
+
+   *  All keys for a transport come from one KEM operation with a key
+      pair that the offerer generates for the purpose.  The secrets
+      involved are the offerer's KEM private key, the HPKE context (or
+      its exporter secret), the DTLS PSK and the SRTP keys.
+
+   *  The offerer deletes the KEM private key as soon as it has
+      processed the answer, or once it knows there will be none.
+
+   *  Both endpoints delete the HPKE context, the DTLS PSK and the SRTP
+      keys when the transport ends.  After that, compromise of an
+      endpoint does not reveal the keys for the session.
+
+   *  SRTP is not forward secret with respect to the SRTP keys: anyone
+      who obtains them can decrypt a recording.  This is acceptable
+      because they are not long-term secrets; they exist only for the
+      lifetime of one transport and are deleted with it.
+
+   *  With "psk_dhe_ke", a recording of the DTLS association is
+      protected against later disclosure of the PSK by the classical
+      (EC)DHE exchange, not against a quantum attacker.  It gives SRTP
+      nothing.
+
+10.6.  Post-Quantum Security
+
+   *To be written:*
+
+   *  All post-quantum confidentiality depends on the KEM, since the
+      DTLS handshake uses a classical group.  The consequences of
+      offering a KEM that is not a hybrid.
+
+10.7.  Loss of Certificate-Based Properties
+
+   *To be written:*
+
+   *  Anything that relies today on the DTLS certificate being stable
+      across sessions.
+
+11.  IANA Considerations
+
+   *To be written:*
+
+   *  Registration of the "hpke" attribute in the "attribute-name"
+      registry of the "Session Description Protocol (SDP) Parameters"
+      registry group, with its multiplexing category.
+
+   Further actions depend on open questions in Section 4:
+
+   *  If the "crypto" registry names the SRTP crypto suites, any
+      registrations of DTLS-SRTP protection profiles in it.
+
+   *  If textual KEM names are defined for SDP, a registry for them (as
+      [RFC8122] has for hash functions), or a column in the HPKE KEM
+      Identifiers registry.
+
+12.  References
+
+12.1.  Normative References
+
+   [HPKE]     Barnes, R., Bhargavan, K., Lipp, B., and C. A. Wood,
+              "Hybrid Public Key Encryption", Work in Progress,
+              Internet-Draft, draft-ietf-hpke-hpke-06, 28 October 2026,
+              <https://datatracker.ietf.org/doc/html/draft-ietf-hpke-
+              hpke-06>.
+
+   [HPKE-PQ]  Barnes, R. and D. Connolly, "Post-Quantum and Post-
+              Quantum/Traditional Hybrid Algorithms for HPKE", Work in
+              Progress, Internet-Draft, draft-ietf-hpke-pq-05, 6 July
+              2026, <https://datatracker.ietf.org/doc/html/draft-ietf-
+              hpke-pq-05>.
+
+   [RFC2119]  Bradner, S., "Key words for use in RFCs to Indicate
+              Requirement Levels", BCP 14, RFC 2119,
+              DOI 10.17487/RFC2119, March 1997,
+              <https://www.rfc-editor.org/rfc/rfc2119>.
+
+   [RFC3264]  Rosenberg, J. and H. Schulzrinne, "An Offer/Answer Model
+              with Session Description Protocol (SDP)", RFC 3264,
+              DOI 10.17487/RFC3264, July 2002,
+              <https://www.rfc-editor.org/rfc/rfc3264>.
+
+   [RFC4145]  Yon, D. and G. Camarillo, "TCP-Based Media Transport in
+              the Session Description Protocol (SDP)", RFC 4145,
+              DOI 10.17487/RFC4145, September 2005,
+              <https://www.rfc-editor.org/rfc/rfc4145>.
+
+   [RFC5763]  Fischl, J., Tschofenig, H., and E. Rescorla, "Framework
+              for Establishing a Secure Real-time Transport Protocol
+              (SRTP) Security Context Using Datagram Transport Layer
+              Security (DTLS)", RFC 5763, DOI 10.17487/RFC5763, May
+              2010, <https://www.rfc-editor.org/rfc/rfc5763>.
+
+   [RFC5764]  McGrew, D. and E. Rescorla, "Datagram Transport Layer
+              Security (DTLS) Extension to Establish Keys for the Secure
+              Real-time Transport Protocol (SRTP)", RFC 5764,
+              DOI 10.17487/RFC5764, May 2010,
+              <https://www.rfc-editor.org/rfc/rfc5764>.
+
+   [RFC8122]  Lennox, J. and C. Holmberg, "Connection-Oriented Media
+              Transport over the Transport Layer Security (TLS) Protocol
+              in the Session Description Protocol (SDP)", RFC 8122,
+              DOI 10.17487/RFC8122, March 2017,
+              <https://www.rfc-editor.org/rfc/rfc8122>.
+
+   [RFC8174]  Leiba, B., "Ambiguity of Uppercase vs Lowercase in RFC
+              2119 Key Words", BCP 14, RFC 8174, DOI 10.17487/RFC8174,
+              May 2017, <https://www.rfc-editor.org/rfc/rfc8174>.
+
+   [RFC8842]  Holmberg, C. and R. Shpount, "Session Description Protocol
+              (SDP) Offer/Answer Considerations for Datagram Transport
+              Layer Security (DTLS) and Transport Layer Security (TLS)",
+              RFC 8842, DOI 10.17487/RFC8842, January 2021,
+              <https://www.rfc-editor.org/rfc/rfc8842>.
+
+   [RFC8859]  Nandakumar, S., "A Framework for Session Description
+              Protocol (SDP) Attributes When Multiplexing", RFC 8859,
+              DOI 10.17487/RFC8859, January 2021,
+              <https://www.rfc-editor.org/rfc/rfc8859>.
+
+   [RFC9143]  Holmberg, C., Alvestrand, H., and C. Jennings,
+              "Negotiating Media Multiplexing Using the Session
+              Description Protocol (SDP)", RFC 9143,
+              DOI 10.17487/RFC9143, February 2022,
+              <https://www.rfc-editor.org/rfc/rfc9143>.
+
+   [RFC9147]  Rescorla, E., Tschofenig, H., and N. Modadugu, "The
+              Datagram Transport Layer Security (DTLS) Protocol Version
+              1.3", RFC 9147, DOI 10.17487/RFC9147, April 2022,
+              <https://www.rfc-editor.org/rfc/rfc9147>.
+
+   [RFC9258]  Benjamin, D. and C. A. Wood, "Importing External Pre-
+              Shared Keys (PSKs) for TLS 1.3", RFC 9258,
+              DOI 10.17487/RFC9258, July 2022,
+              <https://www.rfc-editor.org/rfc/rfc9258>.
+
+   [RFC9846]  Rescorla, E., "The Transport Layer Security (TLS) Protocol
+              Version 1.3", RFC 9846, DOI 10.17487/RFC9846, July 2026,
+              <https://www.rfc-editor.org/rfc/rfc9846>.
+
+12.2.  Informative References
+
+   [I-D.hancke-tsvwg-snap]
+              Hancke, P., Uberti, J., and V. Boivie, "SCTP Negotiation
+              Acceleration Protocol", Work in Progress, Internet-Draft,
+              draft-hancke-tsvwg-snap-01, 2 November 2026,
+              <https://datatracker.ietf.org/doc/html/draft-hancke-tsvwg-
+              snap-01>.
+
+   [I-D.hancke-webrtc-sped]
+              Hancke, P., Uberti, J., and J. Oreland, "STUN Protocol for
+              Embedding DTLS (SPED)", Work in Progress, Internet-Draft,
+              draft-hancke-webrtc-sped-01, 2 November 2026,
+              <https://datatracker.ietf.org/doc/html/draft-hancke-
+              webrtc-sped-01>.
+
+   [I-D.ietf-tls-ecdhe-mlkem]
+              Kwiatkowski, K., Kampanakis, P., Westerbaan, B., and D.
+              Stebila, "Post-quantum hybrid ECDHE-MLKEM Key Agreement
+              for TLSv1.3", Work in Progress, Internet-Draft, draft-
+              ietf-tls-ecdhe-mlkem-05, 26 May 2026,
+              <https://datatracker.ietf.org/doc/html/draft-ietf-tls-
+              ecdhe-mlkem-05>.
+
+   [I-D.rescorla-dtls-in-sdp]
+              Rescorla, E., "Piggybacked DTLS Handshakes in SDP", Work
+              in Progress, Internet-Draft, draft-rescorla-dtls-in-sdp-
+              01, 31 October 2016,
+              <https://datatracker.ietf.org/doc/html/draft-rescorla-
+              dtls-in-sdp-01>.
+
+   [RFC4279]  Eronen, P., Ed. and H. Tschofenig, Ed., "Pre-Shared Key
+              Ciphersuites for Transport Layer Security (TLS)",
+              RFC 4279, DOI 10.17487/RFC4279, December 2005,
+              <https://www.rfc-editor.org/rfc/rfc4279>.
+
+   [RFC4568]  Andreasen, F., Baugher, M., and D. Wing, "Session
+              Description Protocol (SDP) Security Descriptions for Media
+              Streams", RFC 4568, DOI 10.17487/RFC4568, July 2006,
+              <https://www.rfc-editor.org/rfc/rfc4568>.
+
+   [RFC5669]  Yoon, S., Kim, J., Park, H., Jeong, H., and Y. Won, "The
+              SEED Cipher Algorithm and Its Use with the Secure Real-
+              Time Transport Protocol (SRTP)", RFC 5669,
+              DOI 10.17487/RFC5669, August 2010,
+              <https://www.rfc-editor.org/rfc/rfc5669>.
+
+   [RFC6188]  McGrew, D., "The Use of AES-192 and AES-256 in Secure
+              RTP", RFC 6188, DOI 10.17487/RFC6188, March 2011,
+              <https://www.rfc-editor.org/rfc/rfc6188>.
+
+   [RFC7714]  McGrew, D. and K. Igoe, "AES-GCM Authenticated Encryption
+              in the Secure Real-time Transport Protocol (SRTP)",
+              RFC 7714, DOI 10.17487/RFC7714, December 2015,
+              <https://www.rfc-editor.org/rfc/rfc7714>.
+
+   [RFC8269]  Kim, W., Lee, J., Park, J., Kwon, D., and D. Kim, "The
+              ARIA Algorithm and Its Use with the Secure Real-Time
+              Transport Protocol (SRTP)", RFC 8269,
+              DOI 10.17487/RFC8269, October 2017,
+              <https://www.rfc-editor.org/rfc/rfc8269>.
+
+   [RFC8723]  Jennings, C., Jones, P., Barnes, R., and A.B. Roach,
+              "Double Encryption Procedures for the Secure Real-Time
+              Transport Protocol (SRTP)", RFC 8723,
+              DOI 10.17487/RFC8723, April 2020,
+              <https://www.rfc-editor.org/rfc/rfc8723>.
+
+   [RFC8827]  Rescorla, E., "WebRTC Security Architecture", RFC 8827,
+              DOI 10.17487/RFC8827, January 2021,
+              <https://www.rfc-editor.org/rfc/rfc8827>.
+
+   [RFC8844]  Thomson, M. and E. Rescorla, "Unknown Key-Share Attacks on
+              Uses of TLS with the Session Description Protocol (SDP)",
+              RFC 8844, DOI 10.17487/RFC8844, January 2021,
+              <https://www.rfc-editor.org/rfc/rfc8844>.
+
+   [RFC9429]  Uberti, J., Jennings, C., and E. Rescorla, Ed.,
+              "JavaScript Session Establishment Protocol (JSEP)",
+              RFC 9429, DOI 10.17487/RFC9429, April 2024,
+              <https://www.rfc-editor.org/rfc/rfc9429>.
+
+   [RFC9458]  Thomson, M. and C. A. Wood, "Oblivious HTTP", RFC 9458,
+              DOI 10.17487/RFC9458, January 2024,
+              <https://www.rfc-editor.org/rfc/rfc9458>.
+
+   [RFC9925]  Benjamin, D., "Unsigned X.509 Certificates", RFC 9925,
+              DOI 10.17487/RFC9925, February 2026,
+              <https://www.rfc-editor.org/rfc/rfc9925>.
+
+Open Issues
+
+   This appendix is to be removed before publication.  It indexes the
+   open questions in the body of the document; each is described in the
+   section given.
+
+   Syntax (Section 4):
+
+   *  One attribute with three forms, or separate attributes.
+
+   *  Tag or KEM name to identify the answerer's choice.
+
+   *  Session level or media level, and multiplexing category, for
+      "hpke:pk" and "hpke:enc", and for "hpke:srtp".
+
+   *  KEM naming.
+
+   *  KDF naming.
+
+   *  Mandatory-to-implement KEM and KDF.
+
+   *  Registry for SRTP crypto suite names, and the suites that are in
+      only one of the two registries.
+
+   Offer/answer (Section 5):
+
+   *  "hpke:srtp" in an offer with no RTP media (Section 5.1).
+
+   *  The "proto" value (Section 5.1).
+
+   *  Choosing an SRTP crypto suite when no RTP media is accepted
+      (Section 5.2).
+
+   *  This mechanism for SRTP with certificate authentication for DTLS
+      (Section 5.2).
+
+   *  "setup" in an answer for a session with no DTLS (Section 5.2), and
+      the source of DTLS roles when DTLS is added later (Section 5.4.2).
+
+   *  Detecting that the peer does not hold the same keys (Section 5.4).
+
+   *  "hpke:existing" received with no existing keys (Section 5.4).
+
+   *  Rekeying (Section 5.4).
+
+   *  "fingerprint" in later offers and answers (Section 5.4).
+
+   *  Changing the SRTP crypto suite (Section 5.4.1).
+
+   *  A different encapsulated secret in a final answer (Section 5.5).
+
+   *  More than one transport (Section 5.6).
+
+   Key derivation and DTLS (Section 6, Section 7):
+
+   *  What else "info" binds (Section 6.1, Section 10.3).
+
+   *  Support for the SRTP MKI (Section 6.2).
+
+   *  Allowing "psk_ke" as well.
+
+   *  Early data.
+
+   Key lifetime and reuse:
+
+   *  Lifetime of the offerer's key pair (Section 9, Section 10.2).
+
+   *  Reuse of SRTP keys when RTP media is removed and added again
+      (Section 5.4.1, Section 10.2).
+
+   Other:
+
+   *  Identity assertions without a fingerprint (Section 9).
+
+   *  Measurements from the prototype (Section 1).
+
+Acknowledgments
+
+   Philipp Hancke implemented a prototype of this mechanism in libwebrtc
+   and contributed to its design.
+
+Authors' Addresses
+
+   Jonathan Lennox
+   8x8, Inc / Jitsi
+   Email: jonathan.lennox@8x8.com
+
+
+   Martin Thomson
+   Mozilla
+   Email: mt@lowentropy.net
