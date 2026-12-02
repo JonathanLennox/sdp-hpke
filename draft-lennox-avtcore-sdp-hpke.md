@@ -189,12 +189,11 @@ the prototype carries the SRTP protection profiles in the "pk" and
 ~~~~~~~~~~
 attribute  =/ hpke-attribute
 
-hpke-attribute = "hpke:" ( hpke-pk / hpke-enc / hpke-existing /
-                           hpke-srtp )
+hpke-attribute = "hpke:" ( hpke-pk / hpke-enc / hpke-id / hpke-srtp )
 
 hpke-pk       = "pk"   SP tag SP kem-name SP kdf-list SP 1*base64
 hpke-enc      = "enc"  SP tag SP kdf-name SP 1*base64
-hpke-existing = "existing"
+hpke-id       = "id"   SP 1*base64
 hpke-srtp     = "srtp" 1*( SP srtp-profile )
 
 kem-name      = token
@@ -232,12 +231,12 @@ SRTP to protect, and it can appear in a later offer and answer that
 contain neither "hpke:pk" nor a new encapsulated secret.
 
 Once keys have been established for a transport, later offers and
-answers contain the "hpke:existing" form in place of "hpke:pk" and
-"hpke:enc".  It has no parameters, and means that the keys established
-by the previous offer and answer continue to be used.  The name
-follows the "existing" value of the "connection" attribute
-({{Section 5 of RFC4145}}), which says the same of a transport
-connection.
+answers contain the "hpke:id" form in place of "hpke:pk" and
+"hpke:enc".  It means that the keys of the HPKE context it identifies
+continue to be used.  Its value is exported from that context
+({{id-export}}), so both endpoints compute the same value whichever
+was the recipient, and an endpoint that does not hold the context
+cannot produce it.
 
 For example, an offer with two public keys and RTP media contains:
 
@@ -261,7 +260,7 @@ An offer and answer for a session with only a data channel contain the
 A later offer and answer that keep the same keys each contain:
 
 ~~~~~~~~~~
-a=hpke:existing
+a=hpke:id <16 bytes, base64>
 a=hpke:srtp SRTP_AEAD_AES_128_GCM
 ~~~~~~~~~~
 
@@ -269,11 +268,11 @@ If that session had started with only a data channel, a later offer
 that adds RTP media to the same transport contains:
 
 ~~~~~~~~~~
-a=hpke:existing
+a=hpke:id <16 bytes, base64>
 a=hpke:srtp SRTP_AEAD_AES_256_GCM SRTP_AEAD_AES_128_GCM
 ~~~~~~~~~~
 
-and its answer contains "hpke:existing" and the one SRTP protection
+and its answer contains the same "hpke:id" and the one SRTP protection
 profile chosen.
 
 The combinations of KEM and KDF in these examples are ones for which
@@ -295,8 +294,8 @@ The combinations of KEM and KDF in these examples are ones for which
 
 **Open questions:**
 
-* Whether this is one "hpke" attribute with "pk", "enc", "existing"
-  and "srtp" forms, as sketched, or separate attributes.
+* Whether this is one "hpke" attribute with "pk", "enc", "id" and
+  "srtp" forms, as sketched, or separate attributes.
 
 * How the answerer's choice among several public keys is identified: a
   tag, as sketched, or the KEM name alone (which requires that an offer
@@ -430,29 +429,28 @@ The combinations of KEM and KDF in these examples are ones for which
   change them.
 
 * While the keys are unchanged, later offers and answers do not repeat
-  the public key or the encapsulated secret.  They contain
-  "hpke:existing", which means that the keys from the previous offer
-  and answer continue.  Either endpoint can send it, in an offer or an
-  answer.
+  the public key or the encapsulated secret.  They contain "hpke:id"
+  with the identifier of the current context ({{id-export}}).  Either
+  endpoint can send it, in an offer or an answer, independent of the
+  roles in the exchange that established the context.
 
-* An offer that contains "hpke:existing" is answered with
-  "hpke:existing".  An answer does not contain "hpke:enc" unless the
-  offer contained "hpke:pk".
+* An offer that contains "hpke:id" is answered with the same
+  "hpke:id".  An answer does not contain "hpke:enc" unless the offer
+  contained "hpke:pk".
+
+* An "hpke:id" that does not match the context the receiver holds
+  shows that the peer does not hold the same keys, for example after
+  it lost state or the session moved to a different endpoint.
 
 * An offer with "hpke:pk" starts a new key exchange, as in
   {{initial-offer}}.  This is what an offer for a new transport
-  contains.  "hpke:pk" is therefore the only signal for a new key
-  exchange, and "hpke:existing" needs no identifier.
+  contains.  The new context has a new identifier.
 
 **Open questions:**
 
-* Whether "hpke:existing" carries anything that lets an endpoint
-  detect that its peer does not hold the same keys (for example, after
-  the peer has lost state or the session has been moved to a different
-  endpoint).  As sketched it has no parameters.
-
-* What an answerer does with "hpke:existing" when it has no existing
-  keys.
+* What an answerer does with an "hpke:id" that does not match its
+  context, or when it has no context: reject the offer, or treat it
+  as an offer without this mechanism.
 
 * Whether an offer can contain "hpke:pk" on an existing transport,
   that is, whether rekeying is supported.
@@ -608,6 +606,23 @@ The combinations of KEM and KDF in these examples are ones for which
 
 * An endpoint that does not use DTLS exports no PSK.
 
+## Context Identifier {#id-export}
+
+**To be written:**
+
+* One 16-byte export, carried in "hpke:id" ({{subsequent}}).  It
+  identifies the HPKE context without revealing anything about the
+  other exports, which use different exporter contexts
+  ({{Section 5.3 of HPKE}}).
+
+* The length is fixed rather than taken from the attribute, so that a
+  peer cannot weaken the comparison by sending a shorter value.  The
+  export length is an input to the key schedule, so a shorter export
+  is not a prefix of a longer one.
+
+* The encoding of the exporter context.  It is the string
+  "sdp-hpke id".
+
 
 # DTLS with the Exported Pre-Shared Key {#dtls-psk}
 
@@ -725,6 +740,15 @@ The combinations of KEM and KDF in these examples are ones for which
 * Identity assertions in the WebRTC security architecture
   {{?RFC8827}} cover certificate fingerprints.  What they cover when
   there is no fingerprint.
+
+* Whether the context identifier ({{id-export}}) is exposed to
+  applications, as an attribute of the DTLS transport and in its
+  statistics, where certificates are exposed today.  Both endpoints
+  derive the same value, so comparing it outside the session detects
+  an entity in signaling that has placed itself between them, as
+  comparing fingerprints does.  A shortened value for people to
+  compare needs a commitment, since such an entity can try
+  encapsulations until a short value matches.
 
 
 # Security Considerations {#security}
@@ -904,10 +928,8 @@ Offer/answer ({{offer-answer}}):
 * "setup" in an answer for a session with no DTLS ({{answer}}), and
   the source of DTLS roles when DTLS is added later ({{adding-dtls}}).
 
-* Detecting that the peer does not hold the same keys
+* An "hpke:id" that does not match, or received with no context
   ({{subsequent}}).
-
-* "hpke:existing" received with no existing keys ({{subsequent}}).
 
 * Rekeying ({{subsequent}}).
 
@@ -946,6 +968,8 @@ Other:
 
 * What the WebRTC API reports when a DTLS handshake fails after SRTP
   is keyed ({{webrtc}}).
+
+* Exposing the context identifier to applications ({{webrtc}}).
 
 * Measurements from the prototype ({{intro}}).
 
