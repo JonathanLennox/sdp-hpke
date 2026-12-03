@@ -284,6 +284,12 @@ The combinations of KEM and KDF in these examples are ones for which
 
 * The final ABNF and the definition of each field.
 
+* The attribute is used only with the offer/answer model.  The
+  mechanism needs a public key from one endpoint and a secret
+  encapsulated to it by the other, so it does not work with SDP that
+  is used declaratively, where a single description is sent and there
+  is no answer.
+
 * Guidance on how many public keys to offer.  Each one adds its full
   size to the offer, and the offerer generates a key pair for each.
 
