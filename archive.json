@@ -1,6 +1,6 @@
 {
   "magic": "E!vIA5L86J2I",
-  "timestamp": "2026-12-01T13:20:45.942626+00:00",
+  "timestamp": "2026-12-03T23:00:42.929535+00:00",
   "repo": "JonathanLennox/sdp-hpke",
   "labels": [
     {
@@ -54,6 +54,282 @@
       "color": "ffffff"
     }
   ],
-  "issues": [],
-  "pulls": []
+  "issues": [
+    {
+      "number": 5,
+      "id": "I_kwDOWB78r88AAAABk4Xq_A",
+      "title": "Design implications of a late DTLS handshake for the WebRTC API",
+      "url": "https://github.com/JonathanLennox/sdp-hpke/issues/5",
+      "state": "OPEN",
+      "author": "fippo",
+      "authorAssociation": "COLLABORATOR",
+      "assignees": [],
+      "labels": [],
+      "body": "If we allow adding DTLS only in a subsequent answer that has some implications on WebRTC which very much relies on the RTCDtlsTransport object. I think it works but requires a creative interpretation...\n\n* RTCDtlsTransport goes to `connected` after O/A and deriving the PSK for DTLS. This is a very creative reinterpretation of https://w3c.github.io/webrtc-pc/#rtcdtlstransportstate-enum.\n*  Since this happens before ICE the `connectionState` aggregate is still `connecting`.\n* Once ICE connects the connectionState goes to `connected`. Unlike with DTLS there is no delay between the two events. SRTP media can be sent and received, MediaStreamTracks fire `unmute`.\n* When a subsequent O/A adds datachannels, the RTCSctpTransport negotiates DTLS and SCTP. This makes a subsequent DTLS failure visible in the API. Datachannels fire `open as usual.\n\nIt should work and lets us support media-only use-cases that do not need datachannel like WebRTC already does (e.g. we do not reject DTLS client hellos without the use_srtp extension).\n\nThis seems better than requiring an immediate DTLS handshake for the sake of ... satisfying the DTLSTransport definition of \"connected\". A case which would have to deal with SRTP being ready earlier anyway.",
+      "createdAt": "2026-12-03T13:48:26Z",
+      "updatedAt": "2026-12-03T18:11:33Z",
+      "closedAt": null,
+      "comments": [
+        {
+          "author": "JonathanLennox",
+          "authorAssociation": "OWNER",
+          "body": "This in the scope of the w3c webrtc wg and can't be authoritatively defined by an IETF spec, but we should at least have a good story of how it can work without breaking the webrtc world.",
+          "createdAt": "2026-12-03T18:06:34Z",
+          "updatedAt": "2026-12-03T18:06:34Z"
+        }
+      ]
+    },
+    {
+      "number": 6,
+      "id": "I_kwDOWB78r88AAAABk_XP7Q",
+      "title": "Prototype performance numbers",
+      "url": "https://github.com/JonathanLennox/sdp-hpke/issues/6",
+      "state": "OPEN",
+      "author": "fippo",
+      "authorAssociation": "COLLABORATOR",
+      "assignees": [],
+      "labels": [],
+      "body": "Measurements from the libwebrtc prototype (using x-wing) with its built-in NAT simulator.\n\nSetup: libwebrtc call setup perf tests on a simulated network, 100 ms RTT, signaling delay 0, mean of 10 runs, rounded to 10 ms. \n\"NAT\": both peers behind port restricted NATs, connecting through server reflexive candidates.\n\"NAT to ice-lite\": a client behind a NAT and a public ice-lite server that is the DTLS server.\n\nData channel open (ms, DTLS client is the answerer / the offerer):\n\n| | NAT | NAT to ice-lite |\n|---|---|---|\n| DTLS 1.2 | 560 | 410 |\n| DTLS 1.3 | 460 / 520 | 410 |\n| DTLS 1.3 + SPED + SNAP | 260 / 210 | 100 |\n| DTLS 1.3 + SPED + SNAP, X25519MLKEM768 | 360 / 310 | 200 |\n| HPKE  + ... | 250 / 200 | 100 |\n\nFirst audio (ms, at the offerer, at the answerer):\n\n| | NAT | NAT to ice-lite |\n|---|---|---|\n| DTLS 1.2 | 500, 450 | 330, 380 |\n| DTLS 1.3 | 390, 440 | 330, 280 |\n| DTLS 1.3 + SPED + SNAP | 290, 340 | 230, 180 |\n| DTLS 1.3 + SPED + SNAP, X25519MLKEM768 | 360, 410 | 330, 280 |\n| HPKE + ... | 300, 300 | 230, 180 |\n\n- The NAT rows are dominated by ICE (STUN and hole punching); their standard deviation is 15-80 ms which seems realistic for NAT.. We didn't measure NAT for SPED but LLMs could figure out that part of the code.\n- The data channel opens as fast as without post-quantum key exchange. Not surprised.\n- Media starts when ICE completes, whichever side is the DTLS client.\n\nMy \"read\" is that this brings SPED back to where it was before PQC (which we have to live with) and even removes the asymetry on RTP.\n\n",
+      "createdAt": "2026-12-03T20:04:27Z",
+      "updatedAt": "2026-12-03T20:04:27Z",
+      "closedAt": null,
+      "comments": []
+    }
+  ],
+  "pulls": [
+    {
+      "number": 1,
+      "id": "PR_kwDOWB78r88AAAABTU0zcQ",
+      "title": "Implementation feedback",
+      "url": "https://github.com/JonathanLennox/sdp-hpke/pull/1",
+      "state": "MERGED",
+      "author": "fippo",
+      "authorAssociation": "COLLABORATOR",
+      "assignees": [],
+      "labels": [],
+      "body": "Decisions from the libwebrtc prototype:\n\n* Run the DTLS handshake at the start even without a data channel. DTLS transport state is deeply ingrained into WebRTC: the API exposes it and the connection state depends on it. A data channel added later does not wait for a handshake either.\n* Use psk_dhe_ke with a classical group instead of psk_ke. BoringSSL supports only psk_dhe_ke, and the post-quantum part comes from the PSK. DTLS is then forward secret against a classical attacker who later obtains the PSK; SRTP gains nothing.\n* DTLS 1.3 only: RFC 9258 forbids importing external PSKs for DTLS 1.2, and a DTLS 1.2 handshake takes two round trips even with a PSK.\n* Import the PSK with RFC 9258, external identity \"webrtc\", context \"webrtc-dtls\" and SHA-256.\n* Export the SRTP keys for both directions at once, laid out as in RFC 5764 with the offerer as the client. Exporter labels are \"EXTRACTOR-webrtc-hpke-srtp\" and \"EXTRACTOR-webrtc-hpke-dtls-psk\".",
+      "createdAt": "2026-12-01T18:24:55Z",
+      "updatedAt": "2026-12-01T20:30:49Z",
+      "baseRepository": "JonathanLennox/sdp-hpke",
+      "baseRefName": "main",
+      "baseRefOid": "e61606b326ce5452ea82027976f9c666a1d71ff5",
+      "headRepository": "JonathanLennox/sdp-hpke",
+      "headRefName": "fippo/crypto-bits",
+      "headRefOid": "51d50875afa19301898fa3eb68a50f4f06b1b3ed",
+      "closedAt": "2026-12-01T20:19:55Z",
+      "mergedAt": "2026-12-01T20:19:55Z",
+      "mergedBy": "JonathanLennox",
+      "mergeCommit": {
+        "oid": "2b20faad928e72324547c9f47840105a10f9e787"
+      },
+      "comments": [
+        {
+          "author": "JonathanLennox",
+          "authorAssociation": "OWNER",
+          "body": "I pushed two commits on top of yours (4d60cb6, 51d5087). The second only fixes a reference. Rationale for the first:\n\n- **No handshake when only SRTP uses the transport.** I don't want an SRTP-only endpoint to need a DTLS stack. As we discussed, the API side can work if the transport object counts as connected once the keys are derived, so that is now in WebRTC Considerations and the \"performed at the start\" bullet is gone. What the API reports if a later data-channel handshake fails while SRTP is working is listed as an open question.\n\n- **Plain external PSKs instead of the RFC 9258 importer.** The importer as written had two problems. RFC 9258 Section 5.1 says the context \"MUST include a channel binding for the deriving protocols\", and \"webrtc-dtls\" is a constant. Imported PSKs also use a different binder key, so the DTLS stack has to support them: BoringSSL and GnuTLS do, but I found no support in OpenSSL, NSS or Bouncy Castle. The text now exports one PSK per hash algorithm from the HPKE context, with the hash named in the exporter context. That gives the same per-KDF separation and meets the RFC 9846 requirements for external PSKs (Section 4.3.11, Appendices F.7 and F.8). The importer is an open question, since RFC 9257 Section 6 recommends it.\n\n- **Names.** The mechanism isn't specific to WebRTC, so the exporter contexts now begin \"sdp-hpke srtp\" and \"sdp-hpke dtls psk\", and the PSK identities are \"sdp-hpke sha256\" and \"sdp-hpke sha384\". I dropped \"EXTRACTOR-\": RFC 5764 Section 4.2 says that prefix is there for historical compatibility, and HPKE export takes only an exporter context, not a label. The strings are placeholders.\n\n- **Key direction.** \"The HPKE recipient (the offerer)\" was ambiguous when SRTP is added by a later offer from the original answerer. It now says the offerer of the exchange that established the HPKE context.\n\n- **psk_dhe_ke.** Kept as you had it. I added NSS (the client offers only psk_dhe_ke) and Bouncy Castle (the server selects only psk_dhe_ke) next to BoringSSL, said the (EC)DHE exchange is there because implementations require it, and restored the forward secrecy paragraph for psk_ke, since allowing it is still an open question.\n\n- **DTLS 1.2.** Still unsupported. The reason no longer cites RFC 9258, and \"an offerer that cannot do DTLS 1.3 does not offer this mechanism\" became \"can use this mechanism for SRTP only\".\n",
+          "createdAt": "2026-12-01T19:36:50Z",
+          "updatedAt": "2026-12-01T19:36:50Z"
+        }
+      ],
+      "reviews": []
+    },
+    {
+      "number": 2,
+      "id": "PR_kwDOWB78r88AAAABTVsQhA",
+      "title": "Add a figure of the exchange",
+      "url": "https://github.com/JonathanLennox/sdp-hpke/pull/2",
+      "state": "OPEN",
+      "author": "fippo",
+      "authorAssociation": "COLLABORATOR",
+      "assignees": [],
+      "labels": [],
+      "body": "The figure uses an ICE-lite answerer and an offerer behind a NAT. There the answerer sends SRTP on the first check, before any DTLS handshake. With full ICE on both sides the triggered check hides that gain.",
+      "createdAt": "2026-12-01T19:18:50Z",
+      "updatedAt": "2026-12-01T19:18:50Z",
+      "baseRepository": "JonathanLennox/sdp-hpke",
+      "baseRefName": "main",
+      "baseRefOid": "e61606b326ce5452ea82027976f9c666a1d71ff5",
+      "headRepository": "JonathanLennox/sdp-hpke",
+      "headRefName": "fippo/diagram",
+      "headRefOid": "a032f41cb5fef0e2f4e9f2dbec9f0edb3b052634",
+      "closedAt": null,
+      "mergedAt": null,
+      "mergedBy": null,
+      "mergeCommit": null,
+      "comments": [],
+      "reviews": []
+    },
+    {
+      "number": 3,
+      "id": "PR_kwDOWB78r88AAAABTi8LKA",
+      "title": "Replace \"hpke:existing\" with a context identifier",
+      "url": "https://github.com/JonathanLennox/sdp-hpke/pull/3",
+      "state": "OPEN",
+      "author": "fippo",
+      "authorAssociation": "COLLABORATOR",
+      "assignees": [],
+      "labels": [],
+      "body": "\"hpke:id\" carries a 16-byte export of the HPKE context instead of a bare token. Both endpoints compute the same value whoever was the recipient, so it works after a role change, and a peer that lost state or moved cannot produce it. A hash of \"enc\" would not show that, since anyone who saw the signaling can compute it.\n\nThe length is fixed at 16 bytes and not taken from the attribute, so a peer cannot weaken the comparison with a shorter value.\n\nThis can be exposed to applications.",
+      "createdAt": "2026-12-02T12:46:11Z",
+      "updatedAt": "2026-12-03T22:25:23Z",
+      "baseRepository": "JonathanLennox/sdp-hpke",
+      "baseRefName": "main",
+      "baseRefOid": "9979d721e18eb96f9b9df2abb14bb363860c65f9",
+      "headRepository": "JonathanLennox/sdp-hpke",
+      "headRefName": "fippo/hpke-id",
+      "headRefOid": "70a372dfbfba3e66de86b3ba4f908150bd3858bf",
+      "closedAt": null,
+      "mergedAt": null,
+      "mergedBy": null,
+      "mergeCommit": null,
+      "comments": [
+        {
+          "author": "fippo",
+          "authorAssociation": "COLLABORATOR",
+          "body": "This is better than RFC 8842s [`a=tls-id`](https://www.rfc-editor.org/info/rfc8842/#section-4) since it is derived from the key exchange. I think for the W3C API it can go onto the DTLS transport as  an attribute that is set after the signaling exchange as well as the transport stats.",
+          "createdAt": "2026-12-02T12:48:57Z",
+          "updatedAt": "2026-12-02T12:48:57Z"
+        },
+        {
+          "author": "martinthomson",
+          "authorAssociation": "COLLABORATOR",
+          "body": "A separate thought: we need to include a PSK identity in DTLS.  Having that exported from HPKE means that there is no need for a tls-id attribute or extension.",
+          "createdAt": "2026-12-03T00:36:53Z",
+          "updatedAt": "2026-12-03T00:36:53Z"
+        },
+        {
+          "author": "fippo",
+          "authorAssociation": "COLLABORATOR",
+          "body": "So while putting the id into the SDP is not essential, we need to define the derivation anyway? \r\nAnd then using it in the ClientHello, the SDP (maybe), RTCDtlsTransport (maybe) and getStats (replacing the certificateIds) makes the same value show up at different layers which can be helpful when debugging.\r\n\r\nRestart + desync detection get easier too but I am not convinced those are relevant problems.",
+          "createdAt": "2026-12-03T11:11:10Z",
+          "updatedAt": "2026-12-03T11:12:32Z"
+        }
+      ],
+      "reviews": [
+        {
+          "id": "PRR_kwDOWB78r88AAAABb0E4XA",
+          "commit": {
+            "abbreviatedOid": "f48ac12"
+          },
+          "author": "martinthomson",
+          "authorAssociation": "COLLABORATOR",
+          "state": "COMMENTED",
+          "body": "I'm not sure that we need to worry about `tls-id` for this if we require that the keys are ephemeral.  UKS only carries a risk if the keys are reused.\n\nThat means you can avoid having this new extension.\n\nThe risk of UKS for forked SIP calls exists regardless, because the same offer is presented to multiple counterparties.  You can't solve that with another attribute.",
+          "createdAt": "2026-12-03T00:25:02Z",
+          "updatedAt": "2026-12-03T00:26:05Z",
+          "comments": [
+            {
+              "originalPosition": 9,
+              "body": "Separate to this, the encapsulation like doesn't need to list the KEM, just the KDF choice.  The KEM is bound to the tag by the offer.",
+              "createdAt": "2026-12-03T00:25:02Z",
+              "updatedAt": "2026-12-03T00:26:05Z"
+            }
+          ]
+        },
+        {
+          "id": "PRR_kwDOWB78r88AAAABcFR7pw",
+          "commit": {
+            "abbreviatedOid": "70a372d"
+          },
+          "author": "martinthomson",
+          "authorAssociation": "COLLABORATOR",
+          "state": "APPROVED",
+          "body": "LGTM.\n\nCurrent thinking on the new open questions inline.",
+          "createdAt": "2026-12-03T22:15:30Z",
+          "updatedAt": "2026-12-03T22:25:23Z",
+          "comments": [
+            {
+              "originalPosition": 39,
+              "body": "Is this the same ID that DTLS will use as a PSK identifier?",
+              "createdAt": "2026-12-03T22:15:30Z",
+              "updatedAt": "2026-12-03T22:25:23Z"
+            },
+            {
+              "originalPosition": 129,
+              "body": "Fixed length is fine, but it's important to understand the limitations of the value.  There will be two places where this is used:\n\n1. SDP, where we already rely on signaling integrity to ensure that the values aren't swapped out.  A high entropy value like this will help cover for errors and mistakes, but there is no real need to protect against attacks that substitute values.  Either way, an attacker with control over signaling can cause you to talk to anyone they choose, so there is a hard limit to what we can achieve here.  The key exchange ensures that an intermediary with access to signaling gains no access to the SRTP/DTLS data, but they still retain the ability to decide who is participating.  (A thought here, we'll have to work out how to integrate this with SIP identity, which covers a=fingerprint in RFC 8225.)\n2. DTLS, where we will need to bind the session to the signaling.  Using this value as a PSK identity achieves the same as a=tls-id, except more elegantly.",
+              "createdAt": "2026-12-03T22:24:31Z",
+              "updatedAt": "2026-12-03T22:25:23Z"
+            },
+            {
+              "originalPosition": 148,
+              "body": "Making the value public is fine.  As is using it to seed shortcodes or what-have-you.",
+              "createdAt": "2026-12-03T22:25:14Z",
+              "updatedAt": "2026-12-03T22:25:23Z"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "number": 4,
+      "id": "PR_kwDOWB78r88AAAABTqT-xg",
+      "title": "Use SRTP profile names from the DTLS-SRTP registry",
+      "url": "https://github.com/JonathanLennox/sdp-hpke/pull/4",
+      "state": "MERGED",
+      "author": "fippo",
+      "authorAssociation": "COLLABORATOR",
+      "assignees": [],
+      "labels": [],
+      "body": "While we are not using DTLS-SRTP,  New profiles are registered there rather than for \"crypto\". WebRTC statistics use these names too:\n  https://www.w3.org/TR/webrtc-stats/#dom-rtctransportstats-srtpcipher",
+      "createdAt": "2026-12-02T20:45:26Z",
+      "updatedAt": "2026-12-03T18:03:44Z",
+      "baseRepository": "JonathanLennox/sdp-hpke",
+      "baseRefName": "main",
+      "baseRefOid": "2e3c8a00f20003dd465da27dd38708282584a7a4",
+      "headRepository": "JonathanLennox/sdp-hpke",
+      "headRefName": "fippo/srtp-ciphers",
+      "headRefOid": "ea0c4bee013599c916d2bf42883f9ffbb6550ab9",
+      "closedAt": "2026-12-03T17:56:18Z",
+      "mergedAt": "2026-12-03T17:56:18Z",
+      "mergedBy": "JonathanLennox",
+      "mergeCommit": {
+        "oid": "ebe9791c1437a4a8ac9fc100c6c66e50b2550841"
+      },
+      "comments": [
+        {
+          "author": "fippo",
+          "authorAssociation": "COLLABORATOR",
+          "body": "(I really want to avoid repeating https://github.com/w3c/webrtc-pc/issues/3110)",
+          "createdAt": "2026-12-02T20:46:18Z",
+          "updatedAt": "2026-12-02T20:46:18Z"
+        },
+        {
+          "author": "JonathanLennox",
+          "authorAssociation": "OWNER",
+          "body": "The problem is that nothing about that registry requires the name to be a valid SDP token.  They currently all *are*, but that's just due to the convention of how people have chosen to register them.  (Note that the type of the WebRTC statistics field is \"DOMString\", not anything more specific.)\r\n\r\nWhile the SRTP protection protocols don't run into this issue currently, we do actually hit it with the HPKE parameters, where there are KEMs named things like \"DHKEM(P-256, HKDF-SHA256)\".\r\n\r\nThis is me speaking from experience - when I was originally writing RFC 4572, I wanted to use the names of the hash functions from an existing table, but eventually I was convinced I had to create the Hash Function Textual Name Registry. ",
+          "createdAt": "2026-12-02T21:34:00Z",
+          "updatedAt": "2026-12-02T21:34:00Z"
+        },
+        {
+          "author": "martinthomson",
+          "authorAssociation": "COLLABORATOR",
+          "body": "> nothing about that registry requires the name to be a valid SDP token\n\nSimple: those registrations that don't fit the SDP token syntax can't be used with this arrangement.  It's a useful filtering function.  (We can maybe update the RFC that established the registry to suggest that the names be constrained to follow SDP token syntax, which is worth an issue...)",
+          "createdAt": "2026-12-03T01:03:16Z",
+          "updatedAt": "2026-12-03T01:03:16Z"
+        },
+        {
+          "author": "JonathanLennox",
+          "authorAssociation": "OWNER",
+          "body": "I added an open issue about whether we want to constrain the names of the DTLS-SRTP profile registry.",
+          "createdAt": "2026-12-03T18:01:55Z",
+          "updatedAt": "2026-12-03T18:01:55Z"
+        }
+      ],
+      "reviews": [
+        {
+          "id": "PRR_kwDOWB78r88AAAABb0aXDw",
+          "commit": {
+            "abbreviatedOid": "ea0c4be"
+          },
+          "author": "martinthomson",
+          "authorAssociation": "COLLABORATOR",
+          "state": "APPROVED",
+          "body": "",
+          "createdAt": "2026-12-03T01:01:15Z",
+          "updatedAt": "2026-12-03T01:01:15Z",
+          "comments": []
+        }
+      ]
+    }
+  ]
 }
