@@ -1485,7 +1485,7 @@ which is independent of the key exchange.  In an offer it lists the SRTP
 protection profiles the offerer supports, in order of preference; in an
 answer it contains the one profile the answerer chose.  The profiles are
 named as in the DTLS-SRTP protection profiles registry
-<span>[<a href="#IANA-DTLS-SRTP" class="cite xref">IANA-DTLS-SRTP</a>]</span> <span>[<a href="#RFC5764" class="cite xref">RFC5764</a>]</span>.  It is absent when there is no
+<span>[<a href="#IANA-DTLS-SRTP" class="cite xref">IANA-DTLS-SRTP</a>]</span> <span>[<a href="#RFC5764" class="cite xref">RFC5764</a>]</span>.  The form is absent when there is no
 SRTP to protect, and it can appear in a later offer and answer that
 contain neither "hpke:pk" nor a new encapsulated secret.<a href="#section-4-5" class="pilcrow">¶</a></p>
 <p id="section-4-6">Once keys have been established for a transport, later offers and
@@ -1578,6 +1578,18 @@ names applies here too.<a href="#section-4-21.6.1" class="pilcrow">¶</a></p>
         <li class="normal" id="section-4-21.7">
           <p id="section-4-21.7.1">Which KEM and which KDF are mandatory to implement.  The prototype
 uses MLKEM768-X25519 <span>[<a href="#HPKE-PQ" class="cite xref">HPKE-PQ</a>]</span>.<a href="#section-4-21.7.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="section-4-21.8">
+          <p id="section-4-21.8.1">Whether the names in the DTLS-SRTP protection profiles registry are
+constrained to be SDP tokens.  Nothing about the registry requires
+it; the names registered so far are all valid tokens, but only by
+convention.  A profile registered with a name that is not a token
+could not be used with this mechanism.  That can be accepted as it
+is, or this document can update <span>[<a href="#RFC5764" class="cite xref">RFC5764</a>]</span> so that new names follow
+the token syntax.  The alternative is a registry of textual names
+for use in SDP, as <span>[<a href="#RFC8122" class="cite xref">RFC8122</a>]</span> has for hash functions; the same
+question arises for KEM names, where the existing names are already
+not all tokens.<a href="#section-4-21.8.1" class="pilcrow">¶</a></p>
 </li>
       </ul>
 </section>
@@ -2341,6 +2353,11 @@ registry group, with its multiplexing category.<a href="#section-11-2.1.1" class
 <span>[<a href="#RFC8122" class="cite xref">RFC8122</a>]</span> has for hash functions), or a column in the HPKE KEM
 Identifiers registry.<a href="#section-11-4.1.1" class="pilcrow">¶</a></p>
 </li>
+        <li class="normal" id="section-11-4.2">
+          <p id="section-11-4.2.1">If the names of DTLS-SRTP protection profiles are constrained to be
+SDP tokens, a note to that effect on the DTLS-SRTP protection
+profiles registry.<a href="#section-11-4.2.1" class="pilcrow">¶</a></p>
+</li>
       </ul>
 </section>
 </div>
@@ -2513,6 +2530,10 @@ section given.<a href="#appendix-A-1" class="pilcrow">¶</a></p>
 </li>
         <li class="normal" id="appendix-A-3.6">
           <p id="appendix-A-3.6.1">Mandatory-to-implement KEM and KDF.<a href="#appendix-A-3.6.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-A-3.7">
+          <p id="appendix-A-3.7.1">Restricting the syntax of names in the DTLS-SRTP protection
+profiles registry.<a href="#appendix-A-3.7.1" class="pilcrow">¶</a></p>
 </li>
       </ul>
 <p id="appendix-A-4">Offer/answer (<a href="#offer-answer" class="auto internal xref">Section 5</a>):<a href="#appendix-A-4" class="pilcrow">¶</a></p>
