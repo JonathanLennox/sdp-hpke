@@ -39,6 +39,11 @@ author:
     email: philipp.hancke@googlemail.com
 
 normative:
+  IANA-DTLS-SRTP:
+    title: "DTLS-SRTP Protection Profiles"
+    target: https://www.iana.org/assignments/srtp-protection
+    author:
+      - org: IANA
 
 informative:
   WEBRTC:
@@ -137,20 +142,21 @@ does not need to carry a post-quantum key exchange.
 1. The offerer generates a fresh KEM key pair and includes the public
    key in its offer.  An offerer that supports more than one KEM can
    include a public key for each.  If the offer includes RTP media, it
-   also lists the SRTP crypto suites the offerer supports.  The offer
-   also contains everything needed for DTLS-SRTP, since the offerer
-   does not know whether the answerer supports this specification.
+   also lists the SRTP protection profiles the offerer supports.  The
+   offer also contains everything needed for DTLS-SRTP, since the
+   offerer does not know whether the answerer supports this
+   specification.
 
 2. An answerer that supports this specification chooses one of the
-   offered public keys and one of the KDFs offered with it,
-   encapsulates to the public key, and includes the encapsulated
-   secret in the answer, identifying the public key and KDF it
-   used.  If SRTP crypto suites were offered, it includes its choice
-   of one.  Its answer contains no certificate fingerprint.
+   offered public keys and one of the KDFs offered with it, encapsulates
+   to the public key, and includes the encapsulated secret in the
+   answer, identifying the public key and KDF it used.  If SRTP
+   protection profiles were offered, it includes its choice of one.  Its
+   answer contains no certificate fingerprint.
 
 3. Both endpoints export a DTLS pre-shared key (PSK) from the HPKE
-   context and, if an SRTP crypto suite was chosen, SRTP keys for each
-   direction.
+   context and, if an SRTP protection profile was chosen, SRTP keys for
+   each direction.
 
 4. SRTP packets can be sent as soon as a path is available.  No DTLS
    handshake is performed for SRTP.
@@ -162,12 +168,12 @@ does not need to carry a post-quantum key exchange.
 An answerer that does not support this specification ignores the
 attribute, and the session uses DTLS-SRTP as it does today.
 
-The key exchange and the choice of SRTP crypto suite are separate.  A
-session that starts with only a data channel performs the key exchange
-without choosing an SRTP crypto suite.  If RTP media is later added to
-the same transport, a later offer and answer choose the SRTP crypto
-suite, and SRTP keys are exported from the HPKE context that was
-established at the start; the key exchange is not repeated.
+The key exchange and the choice of SRTP protection profile are separate.
+A session that starts with only a data channel performs the key exchange
+without choosing an SRTP protection profile.  If RTP media is later
+added to the same transport, a later offer and answer choose the SRTP
+protection profile, and SRTP keys are exported from the HPKE context
+that was established at the start; the key exchange is not repeated.
 
 **To be written:**
 
@@ -177,8 +183,8 @@ established at the start; the key exchange is not repeated.
 # The "hpke" SDP Attribute {#sdp-attribute}
 
 The syntax below is a sketch.  It follows the prototype, except that
-the prototype carries the SRTP crypto suites in the "pk" and "enc"
-forms.
+the prototype carries the SRTP protection profiles in the "pk" and
+"enc" forms and names them as the "crypto" attribute does.
 
 ~~~~~~~~~~
 attribute  =/ hpke-attribute
@@ -189,13 +195,15 @@ hpke-attribute = "hpke:" ( hpke-pk / hpke-enc / hpke-existing /
 hpke-pk       = "pk"   SP tag SP kem-name SP kdf-list SP 1*base64
 hpke-enc      = "enc"  SP tag SP kem-name SP kdf-name SP 1*base64
 hpke-existing = "existing"
-hpke-srtp     = "srtp" 1*( SP srtp-crypto-suite )
+hpke-srtp     = "srtp" 1*( SP srtp-profile )
 
 kem-name      = token
 kdf-list      = kdf-name *( "," kdf-name )
 kdf-name      = token
-                ; tag, base64 and srtp-crypto-suite are defined
-                ; in [RFC4568]
+srtp-profile  = token
+                ; a name from the "Profile" column of the DTLS-SRTP
+                ; protection profiles registry [IANA-DTLS-SRTP]
+                ; tag and base64 are defined in [RFC4568]
 ~~~~~~~~~~
 {: #figabnf title="Sketch of the ABNF for the hpke attribute"}
 
@@ -214,11 +222,13 @@ configurations are structured in the same way
 ({{Section 3.1 of RFC9458}}).  The HPKE AEAD is not signaled; it is
 always the export-only AEAD, since nothing is encrypted with HPKE.
 
-The SRTP crypto suite is negotiated with the "hpke:srtp" form, which is
-independent of the key exchange.  In an offer it lists the SRTP crypto
-suites the offerer supports, in order of preference; in an answer it
-contains the one suite the answerer chose.  It is absent when there is
-no SRTP to protect, and it can appear in a later offer and answer that
+The SRTP protection profile is negotiated with the "hpke:srtp" form,
+which is independent of the key exchange.  In an offer it lists the SRTP
+protection profiles the offerer supports, in order of preference; in an
+answer it contains the one profile the answerer chose.  The profiles are
+named as in the DTLS-SRTP protection profiles registry
+{{IANA-DTLS-SRTP}} {{RFC5764}}.  It is absent when there is no
+SRTP to protect, and it can appear in a later offer and answer that
 contain neither "hpke:pk" nor a new encapsulated secret.
 
 Once keys have been established for a transport, later offers and
@@ -234,7 +244,7 @@ For example, an offer with two public keys and RTP media contains:
 ~~~~~~~~~~
 a=hpke:pk 1 MLKEM1024-P384 HKDF-SHA384 <1665 bytes, base64>
 a=hpke:pk 2 MLKEM768-X25519 SHAKE256,HKDF-SHA256 <1216 bytes, base64>
-a=hpke:srtp AEAD_AES_256_GCM AEAD_AES_128_GCM
+a=hpke:srtp SRTP_AEAD_AES_256_GCM SRTP_AEAD_AES_128_GCM
 ~~~~~~~~~~
 
 and an answer that uses the second public key with HKDF-SHA256
@@ -242,7 +252,7 @@ contains:
 
 ~~~~~~~~~~
 a=hpke:enc 2 MLKEM768-X25519 HKDF-SHA256 <1120 bytes, base64>
-a=hpke:srtp AEAD_AES_128_GCM
+a=hpke:srtp SRTP_AEAD_AES_128_GCM
 ~~~~~~~~~~
 
 An offer and answer for a session with only a data channel contain the
@@ -252,7 +262,7 @@ A later offer and answer that keep the same keys each contain:
 
 ~~~~~~~~~~
 a=hpke:existing
-a=hpke:srtp AEAD_AES_128_GCM
+a=hpke:srtp SRTP_AEAD_AES_128_GCM
 ~~~~~~~~~~
 
 If that session had started with only a data channel, a later offer
@@ -260,11 +270,11 @@ that adds RTP media to the same transport contains:
 
 ~~~~~~~~~~
 a=hpke:existing
-a=hpke:srtp AEAD_AES_256_GCM AEAD_AES_128_GCM
+a=hpke:srtp SRTP_AEAD_AES_256_GCM SRTP_AEAD_AES_128_GCM
 ~~~~~~~~~~
 
-and its answer contains "hpke:existing" and the one SRTP crypto suite
-chosen.
+and its answer contains "hpke:existing" and the one SRTP protection
+profile chosen.
 
 The combinations of KEM and KDF in these examples are ones for which
 {{!HPKE-PQ=I-D.ietf-hpke-pq}} has test vectors
@@ -306,26 +316,6 @@ The combinations of KEM and KDF in these examples are ones for which
 * Which KEM and which KDF are mandatory to implement.  The prototype
   uses MLKEM768-X25519 {{HPKE-PQ}}.
 
-* Which registry names the SRTP crypto suites.  The sketch uses the
-  names registered for the "crypto" attribute {{RFC4568}}
-  {{?RFC7714}}, as the prototype does.  That registry and the
-  DTLS-SRTP protection profile registry {{RFC5764}} do not have the
-  same contents:
-
-  * Registered for DTLS-SRTP only: the double encryption profiles
-    {{?RFC8723}}, the ARIA profiles {{?RFC8269}}, and the NULL
-    encryption profiles.
-
-  * Registered for "crypto" only: the AES-192 and AES-256 counter mode
-    suites {{?RFC6188}}, the SEED suites {{?RFC5669}}, and
-    F8_128_HMAC_SHA1_80.
-
-  If the "crypto" registry is used, what is done about the suites that
-  only DTLS-SRTP has: register them for "crypto" as well, leave them
-  unavailable with this mechanism, or use the DTLS-SRTP registry
-  instead.  New suites are more likely to be registered for DTLS-SRTP
-  than for "crypto".
-
 
 # SDP Offer/Answer Procedures {#offer-answer}
 
@@ -337,15 +327,16 @@ The combinations of KEM and KDF in these examples are ones for which
 
 * The offer includes one "hpke:pk" attribute for each KEM offered, in
   order of preference, each with a unique tag and the list of KDFs the
-  offerer supports with that KEM, in order of preference.  It also includes
-  "fingerprint", "setup" and "tls-id" as specified in {{!RFC8842}}.
+  offerer supports with that KEM, in order of preference.  It also
+  includes "fingerprint", "setup" and "tls-id" as specified in
+  {{!RFC8842}}.
 
 * An offer that contains RTP media includes "hpke:srtp".
 
 **Open questions:**
 
 * Whether an offer with no RTP media can include "hpke:srtp", so that
-  the suite is settled before media is added.
+  the profile is settled before media is added.
 
 * Whether the "proto" value in the "m=" line stays as it is for
   DTLS-SRTP, given that the answerer might not perform a DTLS
@@ -369,12 +360,12 @@ The combinations of KEM and KDF in these examples are ones for which
   {{RFC8842}}.
 
 * If the offer contains "hpke:srtp" and the answerer accepts RTP
-  media, the answer includes "hpke:srtp" with the one suite chosen.
-  An answerer that supports none of the offered suites can still use
+  media, the answer includes "hpke:srtp" with the one profile chosen.
+  An answerer that supports none of the offered profiles can still use
   the mechanism for DTLS, and rejects the RTP media.
 
-* How the answerer selects the KEM, the KDF and the SRTP crypto suite,
-  and the weight given to the offerer's order of preference.
+* How the answerer selects the KEM, the KDF and the SRTP protection
+  profile, and the weight given to the offerer's order of preference.
 
 * "hpke:pk" attributes that the answerer cannot parse or whose KEM it
   does not recognize are ignored, but are still covered by the binding
@@ -382,8 +373,8 @@ The combinations of KEM and KDF in these examples are ones for which
 
 **Open questions:**
 
-* Whether the answerer chooses an SRTP crypto suite whenever one is
-  offered, or only when it accepts RTP media.
+* Whether the answerer chooses an SRTP protection profile whenever one
+  is offered, or only when it accepts RTP media.
 
 * Whether an answer can use this mechanism for SRTP while keeping
   certificate authentication for DTLS.
@@ -411,7 +402,7 @@ The combinations of KEM and KDF in these examples are ones for which
   was offered, of more than one "hpke:enc", and of a decapsulation
   failure.
 
-* Handling of an "hpke:srtp" in the answer that names a suite that was
+* Handling of an "hpke:srtp" in the answer that names a profile that was
   not offered, or that appears without "hpke:enc".
 
 ## Subsequent Offers and Answers {#subsequent}
@@ -458,8 +449,8 @@ The combinations of KEM and KDF in these examples are ones for which
 **To be written:**
 
 * When RTP media is added to a transport whose keys were established
-  without an SRTP crypto suite, the offer that adds it includes
-  "hpke:srtp" and the answer chooses a suite.  Either endpoint can be
+  without an SRTP protection profile, the offer that adds it includes
+  "hpke:srtp" and the answer chooses a profile.  Either endpoint can be
   the offerer in this exchange.
 
 * No new key pair or encapsulated secret is needed.  SRTP keys are
@@ -471,7 +462,7 @@ The combinations of KEM and KDF in these examples are ones for which
 
 **Open questions:**
 
-* Whether the SRTP crypto suite can change once chosen for a
+* Whether the SRTP protection profile can change once chosen for a
   transport.  If not, later offers and answers repeat it.
 
 * How reuse of SRTP keys is prevented when all RTP media is removed
@@ -539,9 +530,9 @@ The combinations of KEM and KDF in these examples are ones for which
   answerer chose is bound by HPKE itself, since its identifier is part
   of the key schedule.
 
-* The SRTP crypto suites are not part of "info", because they can be
-  negotiated after the context is established.  They are bound when
-  SRTP keys are exported ({{srtp-keys}}).
+* The SRTP protection profiles are not part of "info", because they
+  can be negotiated after the context is established.  They are bound
+  when SRTP keys are exported ({{srtp-keys}}).
 
 * The encoding of "info".
 
@@ -556,23 +547,22 @@ The combinations of KEM and KDF in these examples are ones for which
 
 **To be written:**
 
-* SRTP keys are exported when an SRTP crypto suite is chosen, which
-  can be in the exchange that establishes the HPKE context or in a
+* SRTP keys are exported when an SRTP protection profile is chosen,
+  which can be in the exchange that establishes the HPKE context or in a
   later one ({{adding-srtp}}).
 
 * One export producing the SRTP master keys and master salts for both
-  directions, of the lengths required by the chosen crypto suite.  The
-  layout follows {{Section 4.2 of RFC5764}}, with the HPKE recipient
+  directions, of the lengths required by the chosen protection profile.
+  The layout follows {{Section 4.2 of RFC5764}}, with the HPKE recipient
   in the place of the client: recipient write key, sender write key,
-  recipient salt, sender salt.  The HPKE recipient is the offerer in
-  the exchange that established the HPKE context, which is not
-  necessarily the offerer in the exchange that chose the suite
-  ({{adding-srtp}}).
+  recipient salt, sender salt.  The HPKE recipient is the offerer in the
+  exchange that established the HPKE context, which is not necessarily
+  the offerer in the exchange that chose the profile ({{adding-srtp}}).
 
-* The exporter context includes the offered list of SRTP crypto suites
-  and the chosen suite, from the offer and answer in which the suite
-  was chosen.  A modification of either in signaling results in
-  different keys.
+* The exporter context includes the offered list of SRTP protection
+  profiles and the chosen profile, from the offer and answer in which
+  the profile was chosen.  A modification of either in signaling results
+  in different keys.
 
 * The encoding of the exporter context.  It begins with the string
   "sdp-hpke srtp".
@@ -739,7 +729,7 @@ The HPKE export interface provides no replay protection
 always produce the same exported values.
 
 The same applies within one transport.  Exporting SRTP keys a second
-time with the same suite gives the same keys, so an endpoint that
+time with the same profile gives the same keys, so an endpoint that
 discards its SRTP state when RTP media is removed, and starts again
 when media is added back, would reuse keys with reset packet counters.
 
@@ -773,8 +763,8 @@ time as possible.
 
 Removal of the attribute from an offer or answer results in DTLS-SRTP,
 which is no worse than today but is not post-quantum unless DTLS
-negotiates it.  Modification of the offered or chosen SRTP crypto
-suite is detected by the binding in {{srtp-keys}}.
+negotiates it.  Modification of the offered or chosen SRTP protection
+profile is detected by the binding in {{srtp-keys}}.
 
 The binding in {{hpke-context}} covers the choice of KEM and of KDF.
 Removing a public key or a KDF from the offer so that the answerer
@@ -846,9 +836,6 @@ chooses a weaker one results in different keys at the two endpoints.
 
 Further actions depend on open questions in {{sdp-attribute}}:
 
-* If the "crypto" registry names the SRTP crypto suites, any
-  registrations of DTLS-SRTP protection profiles in it.
-
 * If textual KEM names are defined for SDP, a registry for them (as
   {{RFC8122}} has for hash functions), or a column in the HPKE KEM
   Identifiers registry.
@@ -878,16 +865,13 @@ Syntax ({{sdp-attribute}}):
 
 * Mandatory-to-implement KEM and KDF.
 
-* Registry for SRTP crypto suite names, and the suites that are in
-  only one of the two registries.
-
 Offer/answer ({{offer-answer}}):
 
 * "hpke:srtp" in an offer with no RTP media ({{initial-offer}}).
 
 * The "proto" value ({{initial-offer}}).
 
-* Choosing an SRTP crypto suite when no RTP media is accepted
+* Choosing an SRTP protection profile when no RTP media is accepted
   ({{answer}}).
 
 * This mechanism for SRTP with certificate authentication for DTLS
@@ -905,7 +889,7 @@ Offer/answer ({{offer-answer}}):
 
 * "fingerprint" in later offers and answers ({{subsequent}}).
 
-* Changing the SRTP crypto suite ({{adding-srtp}}).
+* Changing the SRTP protection profile ({{adding-srtp}}).
 
 * A different encapsulated secret in a final answer ({{forking}}).
 
