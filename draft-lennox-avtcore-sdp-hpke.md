@@ -227,7 +227,7 @@ which is independent of the key exchange.  In an offer it lists the SRTP
 protection profiles the offerer supports, in order of preference; in an
 answer it contains the one profile the answerer chose.  The profiles are
 named as in the DTLS-SRTP protection profiles registry
-{{IANA-DTLS-SRTP}} {{RFC5764}}.  It is absent when there is no
+{{IANA-DTLS-SRTP}} {{RFC5764}}.  The form is absent when there is no
 SRTP to protect, and it can appear in a later offer and answer that
 contain neither "hpke:pk" nor a new encapsulated secret.
 
@@ -315,6 +315,17 @@ The combinations of KEM and KDF in these examples are ones for which
 
 * Which KEM and which KDF are mandatory to implement.  The prototype
   uses MLKEM768-X25519 {{HPKE-PQ}}.
+
+* Whether the names in the DTLS-SRTP protection profiles registry are
+  constrained to be SDP tokens.  Nothing about the registry requires
+  it; the names registered so far are all valid tokens, but only by
+  convention.  A profile registered with a name that is not a token
+  could not be used with this mechanism.  That can be accepted as it
+  is, or this document can update {{RFC5764}} so that new names follow
+  the token syntax.  The alternative is a registry of textual names
+  for use in SDP, as {{RFC8122}} has for hash functions; the same
+  question arises for KEM names, where the existing names are already
+  not all tokens.
 
 
 # SDP Offer/Answer Procedures {#offer-answer}
@@ -840,6 +851,10 @@ Further actions depend on open questions in {{sdp-attribute}}:
   {{RFC8122}} has for hash functions), or a column in the HPKE KEM
   Identifiers registry.
 
+* If the names of DTLS-SRTP protection profiles are constrained to be
+  SDP tokens, a note to that effect on the DTLS-SRTP protection
+  profiles registry.
+
 
 --- back
 
@@ -864,6 +879,9 @@ Syntax ({{sdp-attribute}}):
 * KDF naming.
 
 * Mandatory-to-implement KEM and KDF.
+
+* Restricting the syntax of names in the DTLS-SRTP protection
+  profiles registry.
 
 Offer/answer ({{offer-answer}}):
 
