@@ -1539,8 +1539,15 @@ profile chosen.<a href="#section-4-16" class="pilcrow">¶</a></p>
           <p id="section-4-19.1.1">The final ABNF and the definition of each field.<a href="#section-4-19.1.1" class="pilcrow">¶</a></p>
 </li>
         <li class="normal" id="section-4-19.2">
-          <p id="section-4-19.2.1">Guidance on how many public keys to offer.  Each one adds its full
-size to the offer, and the offerer generates a key pair for each.<a href="#section-4-19.2.1" class="pilcrow">¶</a></p>
+          <p id="section-4-19.2.1">The attribute is used only with the offer/answer model.  The
+mechanism needs a public key from one endpoint and a secret
+encapsulated to it by the other, so it does not work with SDP that
+is used declaratively, where a single description is sent and there
+is no answer.<a href="#section-4-19.2.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="section-4-19.3">
+          <p id="section-4-19.3.1">Guidance on how many public keys to offer.  Each one adds its full
+size to the offer, and the offerer generates a key pair for each.<a href="#section-4-19.3.1" class="pilcrow">¶</a></p>
 </li>
       </ul>
 <p id="section-4-20"><strong>Open questions:</strong><a href="#section-4-20" class="pilcrow">¶</a></p>
