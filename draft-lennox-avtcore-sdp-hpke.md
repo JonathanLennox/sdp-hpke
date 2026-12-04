@@ -538,18 +538,21 @@ The combinations of KEM and KDF in these examples are ones for which
   chose, and the HPKE KDF is the one named in "hpke:enc".  The AEAD is
   the export-only AEAD.
 
-* The "info" input binds the context to the key exchange.  It includes
-  every "hpke:pk" attribute in the offer (tag, KEM, list of KDFs and
-  public key) and the tag the answerer chose.  A modification of any
-  of these in signaling results in different keys.  The KDF the
-  answerer chose is bound by HPKE itself, since its identifier is part
-  of the key schedule.
+* The "info" input includes the "hpke:pk" attribute that the answerer
+  chose (tag, KEM and public key).  The KDF the answerer chose is bound
+  by HPKE itself, since its identifier is part of the key schedule.
 
-* The SRTP protection profiles are not part of "info", because they
-  can be negotiated after the context is established.  They are bound
-  when SRTP keys are exported ({{srtp-keys}}).
+* The other "hpke:pk" attributes are not part of "info"
+  ({{sec-downgrade}}).
+
+* The SRTP protection profile is not part of "info", because it can be
+  negotiated after the context is established.  It is bound when SRTP
+  keys are exported ({{srtp-keys}}).
 
 * The encoding of "info".
+
+* Everything derived from the context is a secret export as defined
+  in {{Section 5.3 of HPKE}}.
 
 * The context, or its exporter secret, is retained for the lifetime of
   the transport.
@@ -557,6 +560,12 @@ The combinations of KEM and KDF in these examples are ones for which
 **Open questions:**
 
 * What else "info" binds to this session ({{sec-binding}}).
+
+## Context Identifier {#id-export}
+
+The context identifier is a 16-byte export with the exporter context
+"sdp-hpke id".  It is carried in "hpke:id" ({{subsequent}}) and is the
+DTLS PSK identity ({{dtls-psk}}), similar to "tls-id" {{RFC8842}}.
 
 ## SRTP Keys {#srtp-keys}
 
@@ -574,10 +583,7 @@ The combinations of KEM and KDF in these examples are ones for which
   exchange that established the HPKE context, which is not necessarily
   the offerer in the exchange that chose the profile ({{adding-srtp}}).
 
-* The exporter context includes the offered list of SRTP protection
-  profiles and the chosen profile, from the offer and answer in which
-  the profile was chosen.  A modification of either in signaling results
-  in different keys.
+* The exporter context includes the chosen SRTP protection profile.
 
 * The encoding of the exporter context.  It begins with the string
   "sdp-hpke srtp".
@@ -606,23 +612,6 @@ The combinations of KEM and KDF in these examples are ones for which
 
 * An endpoint that does not use DTLS exports no PSK.
 
-## Context Identifier {#id-export}
-
-**To be written:**
-
-* One 16-byte export, carried in "hpke:id" ({{subsequent}}).  It
-  identifies the HPKE context without revealing anything about the
-  other exports, which use different exporter contexts
-  ({{Section 5.3 of HPKE}}).
-
-* The length is fixed rather than taken from the attribute, so that a
-  peer cannot weaken the comparison by sending a shorter value.  The
-  export length is an input to the key schedule, so a shorter export
-  is not a prefix of a longer one.
-
-* The encoding of the exporter context.  It is the string
-  "sdp-hpke id".
-
 
 # DTLS with the Exported Pre-Shared Key {#dtls-psk}
 
@@ -630,7 +619,7 @@ The combinations of KEM and KDF in these examples are ones for which
 
 * DTLS 1.3 {{!RFC9147}} uses the exported keys as external PSKs
   {{!RFC9846}}, one for each hash algorithm ({{dtls-export}}).  The
-  PSK identities are "sdp-hpke sha256" and "sdp-hpke sha384".
+  PSK identity is the context identifier ({{id-export}}).
 
 * How the requirements of {{RFC9846}} for external PSKs are met: each
   PSK is associated with one hash algorithm
@@ -723,7 +712,8 @@ The combinations of KEM and KDF in these examples are ones for which
   this mechanism the transport object exists whether or not a DTLS
   handshake is performed, and is connected once the keys have been
   derived from the answer.  The keys are not exposed to the
-  application.  The changes to the API are for the W3C to define.
+  application.  The changes to the API, including where to expose the
+  context identifier, are for the W3C to define.
 
 **Open questions:**
 
@@ -738,17 +728,8 @@ The combinations of KEM and KDF in these examples are ones for which
   the first is what {{sec-replay}} favors.
 
 * Identity assertions in the WebRTC security architecture
-  {{?RFC8827}} cover certificate fingerprints.  What they cover when
-  there is no fingerprint.
-
-* Whether the context identifier ({{id-export}}) is exposed to
-  applications, as an attribute of the DTLS transport and in its
-  statistics, where certificates are exposed today.  Both endpoints
-  derive the same value, so comparing it outside the session detects
-  an entity in signaling that has placed itself between them, as
-  comparing fingerprints does.  A shortened value for people to
-  compare needs a commitment, since such an entity can try
-  encapsulations until a short value matches.
+  {{?RFC8827}} and SIP identity {{?RFC8225}} cover certificate
+  fingerprints.  What they cover when there is no fingerprint.
 
 
 # Security Considerations {#security}
@@ -804,17 +785,12 @@ time as possible.
 
 Removal of the attribute from an offer or answer results in DTLS-SRTP,
 which is no worse than today but is not post-quantum unless DTLS
-negotiates it.  Modification of the offered or chosen SRTP protection
-profile is detected by the binding in {{srtp-keys}}.
+negotiates it.
 
-The binding in {{hpke-context}} covers the choice of KEM and of KDF.
-Removing a public key or a KDF from the offer so that the answerer
-chooses a weaker one results in different keys at the two endpoints.
-
-**To be written:**
-
-* What that protection assumes about the weakest KEM and KDF the
-  offerer is willing to offer.
+Removing a public key, a KDF or an SRTP protection profile from the
+offer, so that the answerer chooses a weaker one, is not detected,
+since only the choices are bound ({{key-derivation}}).  Doing so
+requires modifying signaling, which also allows replacing the keys.
 
 ## Forward Secrecy {#sec-fs}
 
@@ -968,8 +944,6 @@ Other:
 
 * What the WebRTC API reports when a DTLS handshake fails after SRTP
   is keyed ({{webrtc}}).
-
-* Exposing the context identifier to applications ({{webrtc}}).
 
 * Measurements from the prototype ({{intro}}).
 
