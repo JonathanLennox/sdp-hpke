@@ -5,10 +5,10 @@
 Audio/Video Transport Core Maintenance                         J. Lennox
 Internet-Draft                                          8x8, Inc / Jitsi
 Intended status: Standards Track                              M. Thomson
-Expires: 6 June 2027                                             Mozilla
+Expires: 7 June 2027                                             Mozilla
                                                                P. Hancke
                                                              Independent
-                                                         3 December 2026
+                                                         4 December 2026
 
 
    Establishing SRTP and DTLS Keys Using Hybrid Public Key Encryption
@@ -56,7 +56,7 @@ Status of This Memo
    time.  It is inappropriate to use Internet-Drafts as reference
    material or to cite them other than as "work in progress."
 
-   This Internet-Draft will expire on 6 June 2027.
+   This Internet-Draft will expire on 7 June 2027.
 
 Copyright Notice
 
@@ -89,9 +89,9 @@ Table of Contents
      5.6.  BUNDLE and Multiple Transports
    6.  Key Derivation
      6.1.  HPKE Context
-     6.2.  SRTP Keys
-     6.3.  DTLS Pre-Shared Key
-     6.4.  Context Identifier
+     6.2.  Context Identifier
+     6.3.  SRTP Keys
+     6.4.  DTLS Pre-Shared Key
    7.  DTLS with the Exported Pre-Shared Key
    8.  Packets Received Before the Answer
    9.  WebRTC Considerations
@@ -278,7 +278,7 @@ Table of Contents
    answers contain the "hpke:id" form in place of "hpke:pk" and
    "hpke:enc".  It means that the keys of the HPKE context it identifies
    continue to be used.  Its value is exported from that context
-   (Section 6.4), so both endpoints compute the same value whichever was
+   (Section 6.2), so both endpoints compute the same value whichever was
    the recipient, and an endpoint that does not hold the context cannot
    produce it.
 
@@ -468,7 +468,7 @@ Table of Contents
    *  While the keys are unchanged, later offers and answers do not
       repeat the public key or the encapsulated secret.  They contain
       "hpke:id" with the identifier of the current context
-      (Section 6.4).  Either endpoint can send it, in an offer or an
+      (Section 6.2).  Either endpoint can send it, in an offer or an
       answer, independent of the roles in the exchange that established
       the context.
 
@@ -507,7 +507,7 @@ Table of Contents
       endpoint can be the offerer in this exchange.
 
    *  No new key pair or encapsulated secret is needed.  SRTP keys are
-      exported from the existing HPKE context (Section 6.2), which both
+      exported from the existing HPKE context (Section 6.3), which both
       endpoints therefore retain for the lifetime of the transport.
 
    *  The direction of each SRTP key follows the roles in the original
@@ -528,7 +528,7 @@ Table of Contents
    *  When something that needs DTLS (for example, a data channel) is
       added to a transport that so far carried only SRTP, the DTLS
       handshake uses the PSK exported from the existing HPKE context
-      (Section 6.3).  No new key pair or encapsulated secret is needed.
+      (Section 6.4).  No new key pair or encapsulated secret is needed.
 
    *Open questions:*
 
@@ -573,18 +573,22 @@ Table of Contents
       chose, and the HPKE KDF is the one named in "hpke:enc".  The AEAD
       is the export-only AEAD.
 
-   *  The "info" input binds the context to the key exchange.  It
-      includes every "hpke:pk" attribute in the offer (tag, KEM, list of
-      KDFs and public key) and the tag the answerer chose.  A
-      modification of any of these in signaling results in different
-      keys.  The KDF the answerer chose is bound by HPKE itself, since
-      its identifier is part of the key schedule.
+   *  The "info" input includes the "hpke:pk" attribute that the
+      answerer chose (tag, KEM and public key).  The KDF the answerer
+      chose is bound by HPKE itself, since its identifier is part of the
+      key schedule.
 
-   *  The SRTP protection profiles are not part of "info", because they
-      can be negotiated after the context is established.  They are
-      bound when SRTP keys are exported (Section 6.2).
+   *  The other "hpke:pk" attributes are not part of "info"
+      (Section 10.4).
+
+   *  The SRTP protection profile is not part of "info", because it can
+      be negotiated after the context is established.  It is bound when
+      SRTP keys are exported (Section 6.3).
 
    *  The encoding of "info".
+
+   *  Everything derived from the context is a secret export as defined
+      in Section 5.3 of [HPKE].
 
    *  The context, or its exporter secret, is retained for the lifetime
       of the transport.
@@ -593,7 +597,13 @@ Table of Contents
 
    *  What else "info" binds to this session (Section 10.3).
 
-6.2.  SRTP Keys
+6.2.  Context Identifier
+
+   The context identifier is a 16-byte export with the exporter context
+   "sdp-hpke id".  It is carried in "hpke:id" (Section 5.4) and is the
+   DTLS PSK identity (Section 7), similar to "tls-id" [RFC8842].
+
+6.3.  SRTP Keys
 
    *To be written:*
 
@@ -610,10 +620,7 @@ Table of Contents
       which is not necessarily the offerer in the exchange that chose
       the profile (Section 5.4.1).
 
-   *  The exporter context includes the offered list of SRTP protection
-      profiles and the chosen profile, from the offer and answer in
-      which the profile was chosen.  A modification of either in
-      signaling results in different keys.
+   *  The exporter context includes the chosen SRTP protection profile.
 
    *  The encoding of the exporter context.  It begins with the string
       "sdp-hpke srtp".
@@ -629,7 +636,7 @@ Table of Contents
       negotiate one, but it is not clear that it is used.  The sketch
       has no way to negotiate it.
 
-6.3.  DTLS Pre-Shared Key
+6.4.  DTLS Pre-Shared Key
 
    *To be written:*
 
@@ -642,30 +649,13 @@ Table of Contents
 
    *  An endpoint that does not use DTLS exports no PSK.
 
-6.4.  Context Identifier
-
-   *To be written:*
-
-   *  One 16-byte export, carried in "hpke:id" (Section 5.4).  It
-      identifies the HPKE context without revealing anything about the
-      other exports, which use different exporter contexts (Section 5.3
-      of [HPKE]).
-
-   *  The length is fixed rather than taken from the attribute, so that
-      a peer cannot weaken the comparison by sending a shorter value.
-      The export length is an input to the key schedule, so a shorter
-      export is not a prefix of a longer one.
-
-   *  The encoding of the exporter context.  It is the string "sdp-hpke
-      id".
-
 7.  DTLS with the Exported Pre-Shared Key
 
    *To be written:*
 
    *  DTLS 1.3 [RFC9147] uses the exported keys as external PSKs
-      [RFC9846], one for each hash algorithm (Section 6.3).  The PSK
-      identities are "sdp-hpke sha256" and "sdp-hpke sha384".
+      [RFC9846], one for each hash algorithm (Section 6.4).  The PSK
+      identity is the context identifier (Section 6.2).
 
    *  How the requirements of [RFC9846] for external PSKs are met: each
       PSK is associated with one hash algorithm (Section 4.3.11 of
@@ -709,7 +699,7 @@ Table of Contents
 
    *  Whether the PSKs are instead imported using [RFC9258], which
       [RFC9257] recommends (Section 6 of [RFC9257]).  The exports in
-      Section 6.3 already give a separate key for each hash algorithm,
+      Section 6.4 already give a separate key for each hash algorithm,
       bound to this exchange.  Imported PSKs need support in the DTLS
       implementation, because they use a different binder key, and that
       support is not yet common.  The importer's context would also have
@@ -756,7 +746,8 @@ Table of Contents
       With this mechanism the transport object exists whether or not a
       DTLS handshake is performed, and is connected once the keys have
       been derived from the answer.  The keys are not exposed to the
-      application.  The changes to the API are for the W3C to define.
+      application.  The changes to the API, including where to expose
+      the context identifier, are for the W3C to define.
 
    *Open questions:*
 
@@ -771,17 +762,8 @@ Table of Contents
       answers); the first is what Section 10.2 favors.
 
    *  Identity assertions in the WebRTC security architecture [RFC8827]
-      cover certificate fingerprints.  What they cover when there is no
-      fingerprint.
-
-   *  Whether the context identifier (Section 6.4) is exposed to
-      applications, as an attribute of the DTLS transport and in its
-      statistics, where certificates are exposed today.  Both endpoints
-      derive the same value, so comparing it outside the session detects
-      an entity in signaling that has placed itself between them, as
-      comparing fingerprints does.  A shortened value for people to
-      compare needs a commitment, since such an entity can try
-      encapsulations until a short value matches.
+      and SIP identity [RFC8225] cover certificate fingerprints.  What
+      they cover when there is no fingerprint.
 
 10.  Security Considerations
 
@@ -838,17 +820,12 @@ Table of Contents
 
    Removal of the attribute from an offer or answer results in DTLS-
    SRTP, which is no worse than today but is not post-quantum unless
-   DTLS negotiates it.  Modification of the offered or chosen SRTP
-   protection profile is detected by the binding in Section 6.2.
+   DTLS negotiates it.
 
-   The binding in Section 6.1 covers the choice of KEM and of KDF.
-   Removing a public key or a KDF from the offer so that the answerer
-   chooses a weaker one results in different keys at the two endpoints.
-
-   *To be written:*
-
-   *  What that protection assumes about the weakest KEM and KDF the
-      offerer is willing to offer.
+   Removing a public key, a KDF or an SRTP protection profile from the
+   offer, so that the answerer chooses a weaker one, is not detected,
+   since only the choices are bound (Section 6).  Doing so requires
+   modifying signaling, which also allows replacing the keys.
 
 10.5.  Forward Secrecy
 
@@ -1041,6 +1018,10 @@ Table of Contents
               Streams", RFC 4568, DOI 10.17487/RFC4568, July 2006,
               <https://www.rfc-editor.org/rfc/rfc4568>.
 
+   [RFC8225]  Wendt, C. and J. Peterson, "PASSporT: Personal Assertion
+              Token", RFC 8225, DOI 10.17487/RFC8225, February 2018,
+              <https://www.rfc-editor.org/rfc/rfc8225>.
+
    [RFC8827]  Rescorla, E., "WebRTC Security Architecture", RFC 8827,
               DOI 10.17487/RFC8827, January 2021,
               <https://www.rfc-editor.org/rfc/rfc8827>.
@@ -1133,7 +1114,7 @@ Open Issues
 
    *  What else "info" binds (Section 6.1, Section 10.3).
 
-   *  Support for the SRTP MKI (Section 6.2).
+   *  Support for the SRTP MKI (Section 6.3).
 
    *  Allowing "psk_ke" as well.
 
@@ -1156,8 +1137,6 @@ Open Issues
 
    *  What the WebRTC API reports when a DTLS handshake fails after SRTP
       is keyed (Section 9).
-
-   *  Exposing the context identifier to applications (Section 9).
 
    *  Measurements from the prototype (Section 1).
 
