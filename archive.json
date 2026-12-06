@@ -1,6 +1,6 @@
 {
   "magic": "E!vIA5L86J2I",
-  "timestamp": "2026-12-03T23:00:42.929535+00:00",
+  "timestamp": "2026-12-06T05:02:28.263407+00:00",
   "repo": "JonathanLennox/sdp-hpke",
   "labels": [
     {
@@ -91,9 +91,17 @@
       "labels": [],
       "body": "Measurements from the libwebrtc prototype (using x-wing) with its built-in NAT simulator.\n\nSetup: libwebrtc call setup perf tests on a simulated network, 100 ms RTT, signaling delay 0, mean of 10 runs, rounded to 10 ms. \n\"NAT\": both peers behind port restricted NATs, connecting through server reflexive candidates.\n\"NAT to ice-lite\": a client behind a NAT and a public ice-lite server that is the DTLS server.\n\nData channel open (ms, DTLS client is the answerer / the offerer):\n\n| | NAT | NAT to ice-lite |\n|---|---|---|\n| DTLS 1.2 | 560 | 410 |\n| DTLS 1.3 | 460 / 520 | 410 |\n| DTLS 1.3 + SPED + SNAP | 260 / 210 | 100 |\n| DTLS 1.3 + SPED + SNAP, X25519MLKEM768 | 360 / 310 | 200 |\n| HPKE  + ... | 250 / 200 | 100 |\n\nFirst audio (ms, at the offerer, at the answerer):\n\n| | NAT | NAT to ice-lite |\n|---|---|---|\n| DTLS 1.2 | 500, 450 | 330, 380 |\n| DTLS 1.3 | 390, 440 | 330, 280 |\n| DTLS 1.3 + SPED + SNAP | 290, 340 | 230, 180 |\n| DTLS 1.3 + SPED + SNAP, X25519MLKEM768 | 360, 410 | 330, 280 |\n| HPKE + ... | 300, 300 | 230, 180 |\n\n- The NAT rows are dominated by ICE (STUN and hole punching); their standard deviation is 15-80 ms which seems realistic for NAT.. We didn't measure NAT for SPED but LLMs could figure out that part of the code.\n- The data channel opens as fast as without post-quantum key exchange. Not surprised.\n- Media starts when ICE completes, whichever side is the DTLS client.\n\nMy \"read\" is that this brings SPED back to where it was before PQC (which we have to live with) and even removes the asymetry on RTP.\n\n",
       "createdAt": "2026-12-03T20:04:27Z",
-      "updatedAt": "2026-12-03T20:04:27Z",
+      "updatedAt": "2026-12-05T23:36:24Z",
       "closedAt": null,
-      "comments": []
+      "comments": [
+        {
+          "author": "juberti",
+          "authorAssociation": "NONE",
+          "body": "This makes sense to me. We just deployed `X25519MLKEM768` and have noticed this gap due to ICE pacing. I think we could probably still optimize this, but OOB key exchange definitely seems simpler.",
+          "createdAt": "2026-12-05T23:36:24Z",
+          "updatedAt": "2026-12-05T23:36:24Z"
+        }
+      ]
     }
   ],
   "pulls": [
@@ -171,13 +179,13 @@
       "labels": [],
       "body": "\"hpke:id\" carries a 16-byte export of the HPKE context instead of a bare token. Both endpoints compute the same value whoever was the recipient, so it works after a role change, and a peer that lost state or moved cannot produce it. A hash of \"enc\" would not show that, since anyone who saw the signaling can compute it.\n\nThe length is fixed at 16 bytes and not taken from the attribute, so a peer cannot weaken the comparison with a shorter value.\n\nThis can be exposed to applications.",
       "createdAt": "2026-12-02T12:46:11Z",
-      "updatedAt": "2026-12-03T22:25:23Z",
+      "updatedAt": "2026-12-04T10:03:51Z",
       "baseRepository": "JonathanLennox/sdp-hpke",
       "baseRefName": "main",
       "baseRefOid": "9979d721e18eb96f9b9df2abb14bb363860c65f9",
       "headRepository": "JonathanLennox/sdp-hpke",
       "headRefName": "fippo/hpke-id",
-      "headRefOid": "70a372dfbfba3e66de86b3ba4f908150bd3858bf",
+      "headRefOid": "3d50ce0535ef3dc795a1adab4581f5bcdfc87438",
       "closedAt": null,
       "mergedAt": null,
       "mergedBy": null,
@@ -255,6 +263,66 @@
               "body": "Making the value public is fine.  As is using it to seed shortcodes or what-have-you.",
               "createdAt": "2026-12-03T22:25:14Z",
               "updatedAt": "2026-12-03T22:25:23Z"
+            }
+          ]
+        },
+        {
+          "id": "PRR_kwDOWB78r88AAAABcMVDcg",
+          "commit": {
+            "abbreviatedOid": "70a372d"
+          },
+          "author": "fippo",
+          "authorAssociation": "COLLABORATOR",
+          "state": "COMMENTED",
+          "body": "",
+          "createdAt": "2026-12-04T09:57:29Z",
+          "updatedAt": "2026-12-04T09:57:30Z",
+          "comments": [
+            {
+              "originalPosition": 39,
+              "body": "Yes, updated the section for that.",
+              "createdAt": "2026-12-04T09:57:29Z",
+              "updatedAt": "2026-12-04T09:57:30Z"
+            }
+          ]
+        },
+        {
+          "id": "PRR_kwDOWB78r88AAAABcMV07w",
+          "commit": {
+            "abbreviatedOid": "70a372d"
+          },
+          "author": "fippo",
+          "authorAssociation": "COLLABORATOR",
+          "state": "COMMENTED",
+          "body": "",
+          "createdAt": "2026-12-04T09:58:31Z",
+          "updatedAt": "2026-12-04T09:58:32Z",
+          "comments": [
+            {
+              "originalPosition": 129,
+              "body": "Added an open question about sip identitfy.\r\n\r\nSignaling or application stripping e.g. pk or srtp protection suites means we should only take what is negotiated as input.",
+              "createdAt": "2026-12-04T09:58:31Z",
+              "updatedAt": "2026-12-04T10:00:26Z"
+            }
+          ]
+        },
+        {
+          "id": "PRR_kwDOWB78r88AAAABcMaHvw",
+          "commit": {
+            "abbreviatedOid": "3d50ce0"
+          },
+          "author": "fippo",
+          "authorAssociation": "COLLABORATOR",
+          "state": "COMMENTED",
+          "body": "",
+          "createdAt": "2026-12-04T10:03:50Z",
+          "updatedAt": "2026-12-04T10:03:51Z",
+          "comments": [
+            {
+              "originalPosition": 135,
+              "body": "I wondered whether we should include the negotiated SRTP protection profile here but that means they have to be present in the initial offer. Which is doable but we can use them as input when they are used which seems simpler.",
+              "createdAt": "2026-12-04T10:03:51Z",
+              "updatedAt": "2026-12-04T10:03:51Z"
             }
           ]
         }
