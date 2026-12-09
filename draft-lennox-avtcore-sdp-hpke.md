@@ -193,7 +193,7 @@ hpke-attribute = "hpke:" ( hpke-pk / hpke-enc / hpke-existing /
                            hpke-srtp )
 
 hpke-pk       = "pk"   SP tag SP kem-name SP kdf-list SP 1*base64
-hpke-enc      = "enc"  SP tag SP kem-name SP kdf-name SP 1*base64
+hpke-enc      = "enc"  SP tag SP kdf-name SP 1*base64
 hpke-existing = "existing"
 hpke-srtp     = "srtp" 1*( SP srtp-profile )
 
@@ -251,7 +251,7 @@ and an answer that uses the second public key with HKDF-SHA256
 contains:
 
 ~~~~~~~~~~
-a=hpke:enc 2 MLKEM768-X25519 HKDF-SHA256 <1120 bytes, base64>
+a=hpke:enc 2 HKDF-SHA256 <1120 bytes, base64>
 a=hpke:srtp SRTP_AEAD_AES_128_GCM
 ~~~~~~~~~~
 
@@ -300,8 +300,7 @@ The combinations of KEM and KDF in these examples are ones for which
 
 * How the answerer's choice among several public keys is identified: a
   tag, as sketched, or the KEM name alone (which requires that an offer
-  not contain two public keys for the same KEM).  With a tag, whether
-  "hpke:enc" also repeats the KEM name.
+  not contain two public keys for the same KEM).
 
 * Whether "hpke:pk" and "hpke:enc" are session-level only, or session-
   and media-level like "fingerprint", and their multiplexing category
@@ -369,8 +368,8 @@ The combinations of KEM and KDF in these examples are ones for which
 * An answerer that supports and chooses this mechanism selects one
   "hpke:pk" attribute whose KEM it supports and one of the KDFs listed
   in it, encapsulates to that public key, and includes a single
-  "hpke:enc" with the same tag, the KEM, and the KDF it used.  It
-  omits "fingerprint".  If the session uses DTLS, it includes "setup".
+  "hpke:enc" with the same tag and the KDF it used.  It omits
+  "fingerprint".  If the session uses DTLS, it includes "setup".
 
 * An answerer that does not choose this mechanism, or supports no
   offered combination of KEM and KDF, omits "hpke:enc" and follows
@@ -415,9 +414,8 @@ The combinations of KEM and KDF in these examples are ones for which
 * If the answer does not contain "hpke:enc", the offerer discards all
   of the KEM private keys and uses DTLS-SRTP.
 
-* Handling of an "hpke:enc" whose tag, KEM or KDF does not match what
-  was offered, of more than one "hpke:enc", and of a decapsulation
-  failure.
+* Handling of an "hpke:enc" whose tag or KDF does not match what was
+  offered, of more than one "hpke:enc", and of a decapsulation failure.
 
 * Handling of an "hpke:srtp" in the answer that names a profile that was
   not offered, or that appears without "hpke:enc".
