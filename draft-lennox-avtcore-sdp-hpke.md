@@ -597,58 +597,50 @@ The combinations of KEM and KDF in these examples are ones for which
 
 ## DTLS Pre-Shared Key {#dtls-export}
 
-**To be written:**
-
-* One 32-byte export for each hash algorithm used by the DTLS cipher
-  suites that the endpoint supports, for example SHA-256 and SHA-384.
-  Each is a PSK for use with that hash algorithm only.
-
-* The encoding of the exporter context.  It begins with the string
-  "sdp-hpke dtls psk" and names the hash algorithm.
-
-* An endpoint that does not use DTLS exports no PSK.
+The DTLS PSK is a 32-byte export with the exporter context
+"sdp-hpke dtls psk".  It is imported for each hash algorithm
+({{dtls-psk}}).
 
 
 # DTLS with the Exported Pre-Shared Key {#dtls-psk}
 
-**To be written:**
+DTLS 1.3 {{!RFC9147}} imports the exported key ({{dtls-export}}) as an
+external PSK {{!RFC9846}} using {{!RFC9258}}, with one target KDF for
+each hash algorithm the endpoint supports.  The external identity is
+"sdp-hpke".  The context is the context identifier, a 16-byte export
+with the exporter context "sdp-hpke id", which binds the PSK to this
+exchange ({{Section 5.1 of RFC9258}}).
 
-* DTLS 1.3 {{!RFC9147}} uses the exported keys as external PSKs
-  {{!RFC9846}}, one for each hash algorithm ({{dtls-export}}).  The
-  PSK identities are "sdp-hpke sha256" and "sdp-hpke sha384".
+The requirements of {{RFC9846}} for external PSKs are met: each imported
+PSK is associated with one hash algorithm
+({{Section 4.3.11 of RFC9846}}), is used only with DTLS 1.3
+({{Appendix F.7 of RFC9846}}), and is known to exactly two endpoints
+({{Appendix F.8 of RFC9846}}), each of which takes one DTLS role on the
+transport.
 
-* How the requirements of {{RFC9846}} for external PSKs are met: each
-  PSK is associated with one hash algorithm
-  ({{Section 4.3.11 of RFC9846}}), is used only with DTLS 1.3
-  ({{Appendix F.7 of RFC9846}}), and is known to exactly two endpoints
-  ({{Appendix F.8 of RFC9846}}), each of which takes one DTLS role on
-  the transport.
+DTLS 1.2 is not supported.  It would need the PSK cipher suites of
+{{?RFC4279}} and a key separate from the one used with DTLS 1.3, and a
+DTLS 1.2 handshake takes two round trips even with a PSK.  An endpoint
+that cannot do DTLS 1.3 can use this mechanism for SRTP only.
 
-* DTLS 1.2 is not supported.  It would need the PSK cipher suites of
-  {{?RFC4279}} and a key separate from the one used with DTLS 1.3, and
-  a DTLS 1.2 handshake takes two round trips even with a PSK.  An
-  endpoint that cannot do DTLS 1.3 can use this mechanism for SRTP
-  only.
+Certificates are not sent or requested.  A handshake that does not
+select the PSK fails.
 
-* Certificates are not sent or requested.  A handshake that does not
-  select the PSK fails.
+DTLS roles are determined by "setup" {{!RFC4145}} as in {{RFC8842}}.
 
-* DTLS roles are determined by "setup" {{!RFC4145}} as in {{RFC8842}}.
+The handshake uses the "psk_dhe_ke" key exchange mode with a classical
+group such as X25519.  The post-quantum part comes from the PSK, so a
+hybrid group is not needed, and each flight still fits in one packet.
+The (EC)DHE exchange is there because widely used implementations
+require it, not for what it adds ({{sec-fs}}): BoringSSL offers and
+accepts only "psk_dhe_ke", NSS offers only "psk_dhe_ke", and Bouncy
+Castle selects only "psk_dhe_ke" as a server.
 
-* The handshake uses the "psk_dhe_ke" key exchange mode with a
-  classical group such as X25519.  The post-quantum part comes from the
-  PSK, so a hybrid group is not needed, and each flight still fits in
-  one packet.  The (EC)DHE exchange is there because widely used
-  implementations require it, not for what it adds ({{sec-fs}}):
-  BoringSSL offers and accepts only "psk_dhe_ke", NSS offers only
-  "psk_dhe_ke", and Bouncy Castle selects only "psk_dhe_ke" as a
-  server.
+The "use_srtp" extension is not used.
 
-* The "use_srtp" extension is not used.
-
-* A session with no use for DTLS other than SRTP keying does not
-  perform a DTLS handshake at all.  An endpoint that supports only
-  SRTP needs no DTLS implementation; it rejects media that needs DTLS.
+A session with no use for DTLS other than SRTP keying does not perform a
+DTLS handshake at all.  An endpoint that supports only SRTP needs no
+DTLS implementation; it rejects media that needs DTLS.
 
 **Open questions:**
 
@@ -656,16 +648,6 @@ The combinations of KEM and KDF in these examples are ones for which
   support it.  The client can offer both modes
   ({{Section 4.3.9 of RFC9846}}) and the server selects "psk_ke" by
   sending no "key_share" in its ServerHello.
-
-* Whether the PSKs are instead imported using {{?RFC9258}}, which
-  {{?RFC9257}} recommends ({{Section 6 of RFC9257}}).  The exports in
-  {{dtls-export}} already give a separate key for each hash algorithm,
-  bound to this exchange.  Imported PSKs need support in the DTLS
-  implementation, because they use a different binder key, and that
-  support is not yet common.  The importer's context would also have
-  to contain a channel binding ({{Section 5.1 of RFC9258}}).
-
-* The hash algorithms for which PSKs are exported.
 
 * Whether early data can be sent with the external PSK, so that the
   first SCTP packets accompany the ClientHello.
@@ -926,10 +908,6 @@ Key derivation and DTLS ({{key-derivation}}, {{dtls-psk}}):
 * Support for the SRTP MKI ({{srtp-keys}}).
 
 * Allowing "psk_ke" as well.
-
-* Use of the external PSK importer.
-
-* Hash algorithms for which PSKs are exported.
 
 * Early data.
 
