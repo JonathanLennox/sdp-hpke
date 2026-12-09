@@ -5,10 +5,10 @@
 Audio/Video Transport Core Maintenance                         J. Lennox
 Internet-Draft                                          8x8, Inc / Jitsi
 Intended status: Standards Track                              M. Thomson
-Expires: 6 June 2027                                             Mozilla
+Expires: 12 June 2027                                            Mozilla
                                                                P. Hancke
                                                              Independent
-                                                         3 December 2026
+                                                         9 December 2026
 
 
    Establishing SRTP and DTLS Keys Using Hybrid Public Key Encryption
@@ -56,7 +56,7 @@ Status of This Memo
    time.  It is inappropriate to use Internet-Drafts as reference
    material or to cite them other than as "work in progress."
 
-   This Internet-Draft will expire on 6 June 2027.
+   This Internet-Draft will expire on 12 June 2027.
 
 Copyright Notice
 
@@ -235,7 +235,7 @@ Table of Contents
                               hpke-srtp )
 
    hpke-pk       = "pk"   SP tag SP kem-name SP kdf-list SP 1*base64
-   hpke-enc      = "enc"  SP tag SP kem-name SP kdf-name SP 1*base64
+   hpke-enc      = "enc"  SP tag SP kdf-name SP 1*base64
    hpke-existing = "existing"
    hpke-srtp     = "srtp" 1*( SP srtp-profile )
 
@@ -291,7 +291,7 @@ Table of Contents
    and an answer that uses the second public key with HKDF-SHA256
    contains:
 
-   a=hpke:enc 2 MLKEM768-X25519 HKDF-SHA256 <1120 bytes, base64>
+   a=hpke:enc 2 HKDF-SHA256 <1120 bytes, base64>
    a=hpke:srtp SRTP_AEAD_AES_128_GCM
 
    An offer and answer for a session with only a data channel contain
@@ -335,8 +335,7 @@ Table of Contents
 
    *  How the answerer's choice among several public keys is identified:
       a tag, as sketched, or the KEM name alone (which requires that an
-      offer not contain two public keys for the same KEM).  With a tag,
-      whether "hpke:enc" also repeats the KEM name.
+      offer not contain two public keys for the same KEM).
 
    *  Whether "hpke:pk" and "hpke:enc" are session-level only, or
       session- and media-level like "fingerprint", and their
@@ -403,9 +402,8 @@ Table of Contents
    *  An answerer that supports and chooses this mechanism selects one
       "hpke:pk" attribute whose KEM it supports and one of the KDFs
       listed in it, encapsulates to that public key, and includes a
-      single "hpke:enc" with the same tag, the KEM, and the KDF it used.
-      It omits "fingerprint".  If the session uses DTLS, it includes
-      "setup".
+      single "hpke:enc" with the same tag and the KDF it used.  It omits
+      "fingerprint".  If the session uses DTLS, it includes "setup".
 
    *  An answerer that does not choose this mechanism, or supports no
       offered combination of KEM and KDF, omits "hpke:enc" and follows
@@ -451,9 +449,9 @@ Table of Contents
    *  If the answer does not contain "hpke:enc", the offerer discards
       all of the KEM private keys and uses DTLS-SRTP.
 
-   *  Handling of an "hpke:enc" whose tag, KEM or KDF does not match
-      what was offered, of more than one "hpke:enc", and of a
-      decapsulation failure.
+   *  Handling of an "hpke:enc" whose tag or KDF does not match what was
+      offered, of more than one "hpke:enc", and of a decapsulation
+      failure.
 
    *  Handling of an "hpke:srtp" in the answer that names a profile that
       was not offered, or that appears without "hpke:enc".
