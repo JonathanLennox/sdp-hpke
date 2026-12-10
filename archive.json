@@ -1,6 +1,6 @@
 {
   "magic": "E!vIA5L86J2I",
-  "timestamp": "2026-12-06T05:02:28.263407+00:00",
+  "timestamp": "2026-12-10T12:18:01.824162+00:00",
   "repo": "JonathanLennox/sdp-hpke",
   "labels": [
     {
@@ -102,6 +102,22 @@
           "updatedAt": "2026-12-05T23:36:24Z"
         }
       ]
+    },
+    {
+      "number": 9,
+      "id": "I_kwDOWB78r88AAAABnA4EXQ",
+      "title": "Should we authenticate configurations?",
+      "url": "https://github.com/JonathanLennox/sdp-hpke/issues/9",
+      "state": "OPEN",
+      "author": "martinthomson",
+      "authorAssociation": "COLLABORATOR",
+      "assignees": [],
+      "labels": [],
+      "body": "In TLS, there is a final check on the handshake that confirms that all the negotiated parameters are not the result of something tampering with handshake messages.\n\nSDP is a little bit special in that we really do want the signaling intermediaries to tamper with much of the details, but maybe we don't want that for the key negotiation.  It's also the case that signaling intermediaries can just insert themselves into communications by advertising their own details and then terminating SRTP/DTLS/whatever themselves.\n\nIt might be relatively simple to include an integrity check over the `a=hpke` lines in the offer.  That detail would be passed as context to the HPKE exporter.  That might prevent stripping of any lines that the intermediary finds inconvenient.\n\nThe main challenge here is in defining canonicalization of the received lines.  SDP syntax is probably a little more flexible than would be ideal for this, but anything that requires parsing and transformation to another syntax comes with overheads.  One option would involve parsing, re-encoding (into something like TLS syntax), then hashing, which bounds state if we can require the `a=hpke` lines in offers to be sorted.  An offer that is out of order would be summarily rejected.",
+      "createdAt": "2026-12-10T05:42:18Z",
+      "updatedAt": "2026-12-10T05:42:18Z",
+      "closedAt": null,
+      "comments": []
     }
   ],
   "pulls": [
@@ -179,13 +195,13 @@
       "labels": [],
       "body": "\"hpke:id\" carries a 16-byte export of the HPKE context instead of a bare token. Both endpoints compute the same value whoever was the recipient, so it works after a role change, and a peer that lost state or moved cannot produce it. A hash of \"enc\" would not show that, since anyone who saw the signaling can compute it.\n\nThe length is fixed at 16 bytes and not taken from the attribute, so a peer cannot weaken the comparison with a shorter value.\n\nThis can be exposed to applications.",
       "createdAt": "2026-12-02T12:46:11Z",
-      "updatedAt": "2026-12-04T10:03:51Z",
+      "updatedAt": "2026-12-09T19:31:12Z",
       "baseRepository": "JonathanLennox/sdp-hpke",
       "baseRefName": "main",
-      "baseRefOid": "9979d721e18eb96f9b9df2abb14bb363860c65f9",
+      "baseRefOid": "aecca4f34a52c88beea9440af5f1e304b8535a52",
       "headRepository": "JonathanLennox/sdp-hpke",
       "headRefName": "fippo/hpke-id",
-      "headRefOid": "3d50ce0535ef3dc795a1adab4581f5bcdfc87438",
+      "headRefOid": "b878e7406a811875b074c07a51ae37b3fba3ce8f",
       "closedAt": null,
       "mergedAt": null,
       "mergedBy": null,
@@ -325,6 +341,26 @@
               "updatedAt": "2026-12-04T10:03:51Z"
             }
           ]
+        },
+        {
+          "id": "PRR_kwDOWB78r88AAAABdBa4pw",
+          "commit": {
+            "abbreviatedOid": "f48ac12"
+          },
+          "author": "fippo",
+          "authorAssociation": "COLLABORATOR",
+          "state": "COMMENTED",
+          "body": "",
+          "createdAt": "2026-12-08T14:32:13Z",
+          "updatedAt": "2026-12-08T14:32:14Z",
+          "comments": [
+            {
+              "originalPosition": 9,
+              "body": "#7, will rebase ontop",
+              "createdAt": "2026-12-08T14:32:13Z",
+              "updatedAt": "2026-12-08T14:32:14Z"
+            }
+          ]
         }
       ]
     },
@@ -396,6 +432,135 @@
           "createdAt": "2026-12-03T01:01:15Z",
           "updatedAt": "2026-12-03T01:01:15Z",
           "comments": []
+        }
+      ]
+    },
+    {
+      "number": 7,
+      "id": "PR_kwDOWB78r88AAAABVJ8K_w",
+      "title": "Remove the KEM from \"hpke:enc\"",
+      "url": "https://github.com/JonathanLennox/sdp-hpke/pull/7",
+      "state": "MERGED",
+      "author": "fippo",
+      "authorAssociation": "COLLABORATOR",
+      "assignees": [],
+      "labels": [],
+      "body": "The tag already identifies the \"hpke:pk\" and with it the KEM.",
+      "createdAt": "2026-12-08T14:31:40Z",
+      "updatedAt": "2026-12-09T19:28:47Z",
+      "baseRepository": "JonathanLennox/sdp-hpke",
+      "baseRefName": "main",
+      "baseRefOid": "9979d721e18eb96f9b9df2abb14bb363860c65f9",
+      "headRepository": "JonathanLennox/sdp-hpke",
+      "headRefName": "fippo/hpke-enc",
+      "headRefOid": "0772f5398283efdac336d6ca7146d5b9734a780d",
+      "closedAt": "2026-12-09T19:24:44Z",
+      "mergedAt": "2026-12-09T19:24:44Z",
+      "mergedBy": "fippo",
+      "mergeCommit": {
+        "oid": "aecca4f34a52c88beea9440af5f1e304b8535a52"
+      },
+      "comments": [
+        {
+          "author": "fippo",
+          "authorAssociation": "COLLABORATOR",
+          "body": "Should we put the tag before the pk/enc/id for SDES vibes?\r\n> `a=crypto:<tag> <crypto-suite> <key-params> [<session-params>]`",
+          "createdAt": "2026-12-08T14:41:14Z",
+          "updatedAt": "2026-12-08T14:41:14Z"
+        },
+        {
+          "author": "martinthomson",
+          "authorAssociation": "COLLABORATOR",
+          "body": "I'll do you one better.  Let's repurpose `a=crypto` for this.",
+          "createdAt": "2026-12-09T04:33:07Z",
+          "updatedAt": "2026-12-09T04:33:07Z"
+        },
+        {
+          "author": "fippo",
+          "authorAssociation": "COLLABORATOR",
+          "body": "[which people have been doing in libwebrtc](https://issues.webrtc.org/issues/345261062) :scream: ",
+          "createdAt": "2026-12-09T19:24:40Z",
+          "updatedAt": "2026-12-09T19:24:40Z"
+        }
+      ],
+      "reviews": [
+        {
+          "id": "PRR_kwDOWB78r88AAAABdMbsrA",
+          "commit": {
+            "abbreviatedOid": "0772f53"
+          },
+          "author": "martinthomson",
+          "authorAssociation": "COLLABORATOR",
+          "state": "APPROVED",
+          "body": "",
+          "createdAt": "2026-12-09T04:32:26Z",
+          "updatedAt": "2026-12-09T04:32:26Z",
+          "comments": []
+        }
+      ]
+    },
+    {
+      "number": 8,
+      "id": "PR_kwDOWB78r88AAAABVkR1VA",
+      "title": "Import the DTLS PSK with RFC 9258",
+      "url": "https://github.com/JonathanLennox/sdp-hpke/pull/8",
+      "state": "OPEN",
+      "author": "fippo",
+      "authorAssociation": "COLLABORATOR",
+      "assignees": [],
+      "labels": [],
+      "body": "One export instead of one per hash; the importer gives each hash its own PSK and identity. The context identifier is the importer context as the channel binding, so it shows up in the ClientHello.\n\n(depends on #3 for the context identifier, trivial rebase)",
+      "createdAt": "2026-12-09T21:08:51Z",
+      "updatedAt": "2026-12-10T07:03:49Z",
+      "baseRepository": "JonathanLennox/sdp-hpke",
+      "baseRefName": "main",
+      "baseRefOid": "aecca4f34a52c88beea9440af5f1e304b8535a52",
+      "headRepository": "JonathanLennox/sdp-hpke",
+      "headRefName": "fippo/psk-importer",
+      "headRefOid": "4f80c24c9ba215b6fdf5172dee51fe3e3aa69343",
+      "closedAt": null,
+      "mergedAt": null,
+      "mergedBy": null,
+      "mergeCommit": null,
+      "comments": [],
+      "reviews": [
+        {
+          "id": "PRR_kwDOWB78r88AAAABdgdekQ",
+          "commit": {
+            "abbreviatedOid": "4f80c24"
+          },
+          "author": "martinthomson",
+          "authorAssociation": "COLLABORATOR",
+          "state": "APPROVED",
+          "body": "",
+          "createdAt": "2026-12-10T06:51:16Z",
+          "updatedAt": "2026-12-10T07:03:49Z",
+          "comments": [
+            {
+              "originalPosition": 29,
+              "body": "Can we make the external identity equal to the label you propose in #8?  It strengthens the UKS defense, by including something that can be checked prior to running the remainder of the handshake.",
+              "createdAt": "2026-12-10T06:51:16Z",
+              "updatedAt": "2026-12-10T07:03:49Z"
+            },
+            {
+              "originalPosition": 72,
+              "body": "One benefit of this arrangement is that this could use the pure PSK mode of TLS, if the peers are OK with it.  That will make a HUGE improvement to the performance of the handshake (one small PSK ID and binder vs. a gigantic key share).\n\nI realize that this mode is not particularly widely implemented in stacks, but that's a choice driven by other requirements.  The implementation of a pure PSK mode is generally not particularly hard (even less so if we ask an LLM friend to help), so I think we should try to bank a win.\n\nTLS will negotiate between the two, so it degrades sensibly.  The drawback of attempting pure PSK is that you'll get an HRR if the server doesn't want it or a bloated ClientHello if the client doesn't want to try it, but I'd prefer to say \"MUST implement pure PSK\" as a way of managing that risk.",
+              "createdAt": "2026-12-10T06:55:57Z",
+              "updatedAt": "2026-12-10T07:03:49Z"
+            },
+            {
+              "originalPosition": 81,
+              "body": "```suggestion\nThe \"use_srtp\" extension MUST NOT be offered by clients or selected by servers.\nA server MUST reject any attempted connection that includes \"use_srtp\" extension\nafter negotiating this feature, unless it has offered an `a=fingerprint` option\nfor compatibility reasons.\n\nNote however that server that has offered `a=fingerprint` for compatibility reasons\nneeds to accept connections that attempt\na full key exchange, include \"use_srtp\", and expect a certificate.\nHandshakes that use HPKE will include a PSK identity and binder,\nplus they will omit \"use_srtp\" and key shares.\n```",
+              "createdAt": "2026-12-10T07:00:48Z",
+              "updatedAt": "2026-12-10T07:03:49Z"
+            },
+            {
+              "originalPosition": 107,
+              "body": "If we enable early data, it's a fair bit of work to get right.  I'd open an issue for this, but otherwise drop this.\n\nWe can almost certainly do generic SCTP setup in early data flights, because there is no application-layer state that might be affected by those initial messages, but it is a little tricky to go through all the details of what is and isn't safe.  It might even be better to defer that work to another document.  (Maybe the SNAP draft can pull on that thread a little more.)",
+              "createdAt": "2026-12-10T07:03:39Z",
+              "updatedAt": "2026-12-10T07:03:49Z"
+            }
+          ]
         }
       ]
     }
