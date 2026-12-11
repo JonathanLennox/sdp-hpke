@@ -344,8 +344,8 @@ The combinations of KEM and KDF in these examples are ones for which
 * The offer includes one "hpke:pk" attribute for each KEM offered, in
   order of preference, each with a unique tag and the list of KDFs the
   offerer supports with that KEM, in order of preference.  It also
-  includes "fingerprint", "setup" and "tls-id" as specified in
-  {{!RFC8842}}.
+  includes the "setup" attribute and, if compatibility with answerers
+  that support only DTLS-SRTP is desired, follows {{!RFC8842}}.
 
 * An offer that contains RTP media includes "hpke:srtp".
 
