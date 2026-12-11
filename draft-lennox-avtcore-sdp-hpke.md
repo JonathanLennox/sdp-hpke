@@ -606,10 +606,11 @@ The DTLS PSK is a 32-byte export with the exporter context
 
 DTLS 1.3 {{!RFC9147}} imports the exported key ({{dtls-export}}) as an
 external PSK {{!RFC9846}} using {{!RFC9258}}, with one target KDF for
-each hash algorithm the endpoint supports.  The external identity is
-"sdp-hpke".  The context is the context identifier, a 16-byte export
-with the exporter context "sdp-hpke id", which binds the PSK to this
-exchange ({{Section 5.1 of RFC9258}}).
+each hash algorithm the endpoint supports.  The external identity and
+the context are both the context identifier, a 16-byte export with the
+exporter context "sdp-hpke id".  As the external identity, it lets the
+server check the handshake against this exchange before the binder; as
+the context, it is the channel binding ({{Section 5.1 of RFC9258}}).
 
 The requirements of {{RFC9846}} for external PSKs are met: each imported
 PSK is associated with one hash algorithm
@@ -623,34 +624,31 @@ DTLS 1.2 is not supported.  It would need the PSK cipher suites of
 DTLS 1.2 handshake takes two round trips even with a PSK.  An endpoint
 that cannot do DTLS 1.3 can use this mechanism for SRTP only.
 
-Certificates are not sent or requested.  A handshake that does not
-select the PSK fails.
+Certificates are not sent or requested.
 
 DTLS roles are determined by "setup" {{!RFC4145}} as in {{RFC8842}}.
 
-The handshake uses the "psk_dhe_ke" key exchange mode with a classical
-group such as X25519.  The post-quantum part comes from the PSK, so a
-hybrid group is not needed, and each flight still fits in one packet.
-The (EC)DHE exchange is there because widely used implementations
-require it, not for what it adds ({{sec-fs}}): BoringSSL offers and
-accepts only "psk_dhe_ke", NSS offers only "psk_dhe_ke", and Bouncy
-Castle selects only "psk_dhe_ke" as a server.
+Endpoints MUST implement the "psk_ke" key exchange mode
+({{Section 4.3.9 of RFC9846}}), and the handshake uses it.  The
+post-quantum part comes from the PSK, so the handshake carries no key
+share.
 
-The "use_srtp" extension is not used.
+In handshakes that use this mechanism, clients do not offer the
+"use_srtp" extension and servers do not select it.  After an answer
+that negotiates this mechanism, the DTLS client MUST include a PSK
+identity and binder, and the server MUST reject a ClientHello without
+them.
+
+Until the answer arrives, an offerer that is compatible with answerers
+that support only DTLS-SRTP ({{initial-offer}}) can receive a
+ClientHello without a PSK identity and binder from such a client.
+The offerer continues the handshake with DTLS-SRTP and validates the
+certificate against the fingerprint in the answer once it arrives; if
+the answer negotiates this mechanism instead, the handshake fails.
 
 A session with no use for DTLS other than SRTP keying does not perform a
 DTLS handshake at all.  An endpoint that supports only SRTP needs no
 DTLS implementation; it rejects media that needs DTLS.
-
-**Open questions:**
-
-* Whether "psk_ke" is allowed as well, for implementations that
-  support it.  The client can offer both modes
-  ({{Section 4.3.9 of RFC9846}}) and the server selects "psk_ke" by
-  sending no "key_share" in its ServerHello.
-
-* Whether early data can be sent with the external PSK, so that the
-  first SCTP packets accompany the ClientHello.
 
 
 # Packets Received Before the Answer {#early}
@@ -795,27 +793,18 @@ chooses a weaker one results in different keys at the two endpoints.
   because they are not long-term secrets; they exist only for the
   lifetime of one transport and are deleted with it.
 
-* With "psk_dhe_ke", a recording of the DTLS association is protected
-  against later disclosure of the PSK by the classical (EC)DHE
-  exchange, not against a quantum attacker.  That protection matters
-  only while the DTLS traffic secrets are better protected than the
-  PSK, and both are held by the same endpoints for the same time.  It
-  gives SRTP nothing.
-
-* If "psk_ke" is allowed ({{dtls-psk}}), DTLS that uses it is not
-  forward secret with respect to the PSK
-  ({{Appendix F.1 of RFC9846}}): anyone who obtains the PSK can decrypt
-  a recording of the DTLS association.  As with the SRTP keys, this is
-  acceptable because the PSK exists only for the lifetime of one
-  transport.
+* DTLS with "psk_ke" ({{dtls-psk}}) is not forward secret with respect
+  to the PSK ({{Appendix F.1 of RFC9846}}): anyone who obtains the PSK
+  can decrypt a recording of the DTLS association.  As with the SRTP
+  keys, this is acceptable because the PSK exists only for the
+  lifetime of one transport.
 
 ## Post-Quantum Security
 
 **To be written:**
 
-* All post-quantum confidentiality depends on the KEM, since the
-  DTLS handshake uses a classical group.  The consequences of offering
-  a KEM that is not a hybrid.
+* All post-quantum confidentiality depends on the KEM.  The
+  consequences of offering a KEM that is not a hybrid.
 
 ## Loss of Certificate-Based Properties
 
@@ -906,10 +895,6 @@ Key derivation and DTLS ({{key-derivation}}, {{dtls-psk}}):
 * What else "info" binds ({{hpke-context}}, {{sec-binding}}).
 
 * Support for the SRTP MKI ({{srtp-keys}}).
-
-* Allowing "psk_ke" as well.
-
-* Early data.
 
 Key lifetime and reuse:
 
