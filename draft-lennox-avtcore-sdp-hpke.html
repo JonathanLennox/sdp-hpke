@@ -1058,7 +1058,7 @@ svg {
 </tr></thead>
 <tfoot><tr>
 <td class="left">Lennox, et al.</td>
-<td class="center">Expires 12 June 2027</td>
+<td class="center">Expires 14 June 2027</td>
 <td class="right">[Page]</td>
 </tr></tfoot>
 </table>
@@ -1071,12 +1071,12 @@ svg {
 <dd class="internet-draft">draft-lennox-avtcore-sdp-hpke-latest</dd>
 <dt class="label-published">Published:</dt>
 <dd class="published">
-<time datetime="2026-12-09" class="published">9 December 2026</time>
+<time datetime="2026-12-11" class="published">11 December 2026</time>
     </dd>
 <dt class="label-intended-status">Intended Status:</dt>
 <dd class="intended-status">Standards Track</dd>
 <dt class="label-expires">Expires:</dt>
-<dd class="expires"><time datetime="2027-06-12">12 June 2027</time></dd>
+<dd class="expires"><time datetime="2027-06-14">14 June 2027</time></dd>
 <dt class="label-authors">Authors:</dt>
 <dd class="authors">
 <div class="author">
@@ -1140,7 +1140,7 @@ does not need to carry a post-quantum key exchange.<a href="#section-abstract-1"
         time. It is inappropriate to use Internet-Drafts as reference
         material or to cite them other than as "work in progress."<a href="#section-boilerplate.1-3" class="pilcrow">¶</a></p>
 <p id="section-boilerplate.1-4">
-        This Internet-Draft will expire on 12 June 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
+        This Internet-Draft will expire on 14 June 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="copyright">
@@ -1618,9 +1618,11 @@ not all tokens.<a href="#section-4-21.8.1" class="pilcrow">¶</a></p>
           <li class="normal" id="section-5.1-2.2">
             <p id="section-5.1-2.2.1">The offer includes one "hpke:pk" attribute for each KEM offered, in
 order of preference, each with a unique tag and the list of KDFs the
-offerer supports with that KEM, in order of preference.  It also
-includes "fingerprint", "setup" and "tls-id" as specified in
-<span>[<a href="#RFC8842" class="cite xref">RFC8842</a>]</span>.<a href="#section-5.1-2.2.1" class="pilcrow">¶</a></p>
+offerer supports with that KEM, in order of preference.  If it
+negotiates SCTP over DTLS <span>[<a href="#RFC8841" class="cite xref">RFC8841</a>]</span> (e.g., WebRTC data channels
+<span>[<a href="#RFC8831" class="cite xref">RFC8831</a>]</span>), it includes a "setup" attribute in that "m=" section.
+If compatibility with answerers that support only DTLS-SRTP is
+desired, it follows <span>[<a href="#RFC8842" class="cite xref">RFC8842</a>]</span>.<a href="#section-5.1-2.2.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-5.1-2.3">
             <p id="section-5.1-2.3.1">An offer that contains RTP media includes "hpke:srtp".<a href="#section-5.1-2.3.1" class="pilcrow">¶</a></p>
@@ -2417,6 +2419,10 @@ profiles registry.<a href="#section-11-4.2.1" class="pilcrow">¶</a></p>
         <dd>
 <span class="refAuthor">Leiba, B.</span>, <span class="refTitle">"Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</span>, <span class="seriesInfo">BCP 14</span>, <span class="seriesInfo">RFC 8174</span>, <span class="seriesInfo">DOI 10.17487/RFC8174</span>, <time datetime="2017-05" class="refDate">May 2017</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8174">https://www.rfc-editor.org/rfc/rfc8174</a>&gt;</span>. </dd>
 <dd class="break"></dd>
+<dt id="RFC8841">[RFC8841]</dt>
+        <dd>
+<span class="refAuthor">Holmberg, C.</span>, <span class="refAuthor">Shpount, R.</span>, <span class="refAuthor">Loreto, S.</span>, and <span class="refAuthor">G. Camarillo</span>, <span class="refTitle">"Session Description Protocol (SDP) Offer/Answer Procedures for Stream Control Transmission Protocol (SCTP) over Datagram Transport Layer Security (DTLS) Transport"</span>, <span class="seriesInfo">RFC 8841</span>, <span class="seriesInfo">DOI 10.17487/RFC8841</span>, <time datetime="2021-01" class="refDate">January 2021</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8841">https://www.rfc-editor.org/rfc/rfc8841</a>&gt;</span>. </dd>
+<dd class="break"></dd>
 <dt id="RFC8842">[RFC8842]</dt>
         <dd>
 <span class="refAuthor">Holmberg, C.</span> and <span class="refAuthor">R. Shpount</span>, <span class="refTitle">"Session Description Protocol (SDP) Offer/Answer Considerations for Datagram Transport Layer Security (DTLS) and Transport Layer Security (TLS)"</span>, <span class="seriesInfo">RFC 8842</span>, <span class="seriesInfo">DOI 10.17487/RFC8842</span>, <time datetime="2021-01" class="refDate">January 2021</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8842">https://www.rfc-editor.org/rfc/rfc8842</a>&gt;</span>. </dd>
@@ -2473,6 +2479,10 @@ profiles registry.<a href="#section-11-4.2.1" class="pilcrow">¶</a></p>
 <dt id="RFC8827">[RFC8827]</dt>
         <dd>
 <span class="refAuthor">Rescorla, E.</span>, <span class="refTitle">"WebRTC Security Architecture"</span>, <span class="seriesInfo">RFC 8827</span>, <span class="seriesInfo">DOI 10.17487/RFC8827</span>, <time datetime="2021-01" class="refDate">January 2021</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8827">https://www.rfc-editor.org/rfc/rfc8827</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC8831">[RFC8831]</dt>
+        <dd>
+<span class="refAuthor">Jesup, R.</span>, <span class="refAuthor">Loreto, S.</span>, and <span class="refAuthor">M. Tüxen</span>, <span class="refTitle">"WebRTC Data Channels"</span>, <span class="seriesInfo">RFC 8831</span>, <span class="seriesInfo">DOI 10.17487/RFC8831</span>, <time datetime="2021-01" class="refDate">January 2021</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8831">https://www.rfc-editor.org/rfc/rfc8831</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 <dt id="RFC8844">[RFC8844]</dt>
         <dd>
