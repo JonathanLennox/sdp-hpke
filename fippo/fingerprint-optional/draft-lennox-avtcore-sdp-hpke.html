@@ -1619,10 +1619,10 @@ not all tokens.<a href="#section-4-21.8.1" class="pilcrow">¶</a></p>
             <p id="section-5.1-2.2.1">The offer includes one "hpke:pk" attribute for each KEM offered, in
 order of preference, each with a unique tag and the list of KDFs the
 offerer supports with that KEM, in order of preference.  If it
-negotiates WebRTC data channels <span>[<a href="#RFC8841" class="cite xref">RFC8841</a>]</span>, it includes a "setup"
-attribute in the data channel "m=" section.  If compatibility with
-answerers that support only DTLS-SRTP is desired, it follows
-<span>[<a href="#RFC8842" class="cite xref">RFC8842</a>]</span>.<a href="#section-5.1-2.2.1" class="pilcrow">¶</a></p>
+negotiates SCTP over DTLS <span>[<a href="#RFC8841" class="cite xref">RFC8841</a>]</span> (e.g., WebRTC data channels
+<span>[<a href="#RFC8831" class="cite xref">RFC8831</a>]</span>), it includes a "setup" attribute in that "m=" section.
+If compatibility with answerers that support only DTLS-SRTP is
+desired, it follows <span>[<a href="#RFC8842" class="cite xref">RFC8842</a>]</span>.<a href="#section-5.1-2.2.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-5.1-2.3">
             <p id="section-5.1-2.3.1">An offer that contains RTP media includes "hpke:srtp".<a href="#section-5.1-2.3.1" class="pilcrow">¶</a></p>
@@ -2479,6 +2479,10 @@ profiles registry.<a href="#section-11-4.2.1" class="pilcrow">¶</a></p>
 <dt id="RFC8827">[RFC8827]</dt>
         <dd>
 <span class="refAuthor">Rescorla, E.</span>, <span class="refTitle">"WebRTC Security Architecture"</span>, <span class="seriesInfo">RFC 8827</span>, <span class="seriesInfo">DOI 10.17487/RFC8827</span>, <time datetime="2021-01" class="refDate">January 2021</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8827">https://www.rfc-editor.org/rfc/rfc8827</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC8831">[RFC8831]</dt>
+        <dd>
+<span class="refAuthor">Jesup, R.</span>, <span class="refAuthor">Loreto, S.</span>, and <span class="refAuthor">M. Tüxen</span>, <span class="refTitle">"WebRTC Data Channels"</span>, <span class="seriesInfo">RFC 8831</span>, <span class="seriesInfo">DOI 10.17487/RFC8831</span>, <time datetime="2021-01" class="refDate">January 2021</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8831">https://www.rfc-editor.org/rfc/rfc8831</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 <dt id="RFC8844">[RFC8844]</dt>
         <dd>
