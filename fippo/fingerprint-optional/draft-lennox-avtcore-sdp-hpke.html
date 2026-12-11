@@ -1618,9 +1618,11 @@ not all tokens.<a href="#section-4-21.8.1" class="pilcrow">¶</a></p>
           <li class="normal" id="section-5.1-2.2">
             <p id="section-5.1-2.2.1">The offer includes one "hpke:pk" attribute for each KEM offered, in
 order of preference, each with a unique tag and the list of KDFs the
-offerer supports with that KEM, in order of preference.  It also
-includes the "setup" attribute and, if compatibility with answerers
-that support only DTLS-SRTP is desired, follows <span>[<a href="#RFC8842" class="cite xref">RFC8842</a>]</span>.<a href="#section-5.1-2.2.1" class="pilcrow">¶</a></p>
+offerer supports with that KEM, in order of preference.  If it
+negotiates WebRTC data channels <span>[<a href="#RFC8841" class="cite xref">RFC8841</a>]</span>, it includes a "setup"
+attribute in the data channel "m=" section.  If compatibility with
+answerers that support only DTLS-SRTP is desired, it follows
+<span>[<a href="#RFC8842" class="cite xref">RFC8842</a>]</span>.<a href="#section-5.1-2.2.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-5.1-2.3">
             <p id="section-5.1-2.3.1">An offer that contains RTP media includes "hpke:srtp".<a href="#section-5.1-2.3.1" class="pilcrow">¶</a></p>
@@ -2416,6 +2418,10 @@ profiles registry.<a href="#section-11-4.2.1" class="pilcrow">¶</a></p>
 <dt id="RFC8174">[RFC8174]</dt>
         <dd>
 <span class="refAuthor">Leiba, B.</span>, <span class="refTitle">"Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</span>, <span class="seriesInfo">BCP 14</span>, <span class="seriesInfo">RFC 8174</span>, <span class="seriesInfo">DOI 10.17487/RFC8174</span>, <time datetime="2017-05" class="refDate">May 2017</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8174">https://www.rfc-editor.org/rfc/rfc8174</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC8841">[RFC8841]</dt>
+        <dd>
+<span class="refAuthor">Holmberg, C.</span>, <span class="refAuthor">Shpount, R.</span>, <span class="refAuthor">Loreto, S.</span>, and <span class="refAuthor">G. Camarillo</span>, <span class="refTitle">"Session Description Protocol (SDP) Offer/Answer Procedures for Stream Control Transmission Protocol (SCTP) over Datagram Transport Layer Security (DTLS) Transport"</span>, <span class="seriesInfo">RFC 8841</span>, <span class="seriesInfo">DOI 10.17487/RFC8841</span>, <time datetime="2021-01" class="refDate">January 2021</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8841">https://www.rfc-editor.org/rfc/rfc8841</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 <dt id="RFC8842">[RFC8842]</dt>
         <dd>

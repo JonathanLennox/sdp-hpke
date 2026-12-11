@@ -378,9 +378,10 @@ Table of Contents
    *  The offer includes one "hpke:pk" attribute for each KEM offered,
       in order of preference, each with a unique tag and the list of
       KDFs the offerer supports with that KEM, in order of preference.
-      It also includes the "setup" attribute and, if compatibility with
-      answerers that support only DTLS-SRTP is desired, follows
-      [RFC8842].
+      If it negotiates WebRTC data channels [RFC8841], it includes a
+      "setup" attribute in the data channel "m=" section.  If
+      compatibility with answerers that support only DTLS-SRTP is
+      desired, it follows [RFC8842].
 
    *  An offer that contains RTP media includes "hpke:srtp".
 
@@ -946,6 +947,13 @@ Table of Contents
    [RFC8174]  Leiba, B., "Ambiguity of Uppercase vs Lowercase in RFC
               2119 Key Words", BCP 14, RFC 8174, DOI 10.17487/RFC8174,
               May 2017, <https://www.rfc-editor.org/rfc/rfc8174>.
+
+   [RFC8841]  Holmberg, C., Shpount, R., Loreto, S., and G. Camarillo,
+              "Session Description Protocol (SDP) Offer/Answer
+              Procedures for Stream Control Transmission Protocol (SCTP)
+              over Datagram Transport Layer Security (DTLS) Transport",
+              RFC 8841, DOI 10.17487/RFC8841, January 2021,
+              <https://www.rfc-editor.org/rfc/rfc8841>.
 
    [RFC8842]  Holmberg, C. and R. Shpount, "Session Description Protocol
               (SDP) Offer/Answer Considerations for Datagram Transport
