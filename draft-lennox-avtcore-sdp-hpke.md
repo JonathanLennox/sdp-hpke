@@ -394,15 +394,6 @@ The combinations of KEM and KDF in these examples are ones for which
 * Whether the answerer chooses an SRTP protection profile whenever one
   is offered, or only when it accepts RTP media.
 
-* Whether an answer can use this mechanism for SRTP while keeping
-  certificate authentication for DTLS.
-
-* Whether the answer includes "setup" when the session has no use for
-  DTLS.  Nothing uses the DTLS roles in that case; the direction of
-  the SRTP keys comes from the offer/answer roles.  Including it
-  always is one rule instead of two, and settles the roles in case
-  DTLS is added to the transport later ({{adding-dtls}}).
-
 ## Offerer Processing of the Answer {#offerer-processing}
 
 **To be written:**
@@ -416,11 +407,17 @@ The combinations of KEM and KDF in these examples are ones for which
 * If the answer does not contain "hpke:enc", the offerer discards all
   of the KEM private keys and uses DTLS-SRTP.
 
-* Handling of an "hpke:enc" whose tag or KDF does not match what was
-  offered, of more than one "hpke:enc", and of a decapsulation failure.
+* The answer is invalid if it contains more than one "hpke:enc", an
+  "hpke:enc" whose tag or KDF does not match an offered "hpke:pk", an
+  encapsulated secret of the wrong length for the KEM, or an
+  "hpke:srtp" that names a profile that was not offered or appears
+  without "hpke:enc".  A decapsulation failure is handled like an
+  invalid answer.
 
-* Handling of an "hpke:srtp" in the answer that names a profile that was
-  not offered, or that appears without "hpke:enc".
+* KEMs with implicit rejection, such as ML-KEM, do not fail to
+  decapsulate a modified encapsulated secret but produce different
+  keys.  The modification then shows up as a failed DTLS handshake or
+  SRTP authentication failures.
 
 ## Subsequent Offers and Answers {#subsequent}
 
@@ -494,12 +491,6 @@ The combinations of KEM and KDF in these examples are ones for which
   handshake uses the PSK exported from the existing HPKE context
   ({{dtls-export}}).  No new key pair or encapsulated secret is
   needed.
-
-**Open questions:**
-
-* Where the DTLS roles come from: "setup" in the original answer, if
-  it is always included ({{answer}}), or "setup" in the offer and
-  answer that add DTLS.
 
 ## Multiple Answers and Forking {#forking}
 
@@ -587,13 +578,6 @@ The combinations of KEM and KDF in these examples are ones for which
 * The same keys are used for SRTP and SRTCP, as in {{RFC5764}}.
 
 * Any other features of DTLS-SRTP that have no equivalent here.
-
-**Open questions:**
-
-* Whether the SRTP Master Key Identifier (MKI) is supported.  Both
-  SDP Security Descriptions {{RFC4568}} and DTLS-SRTP {{RFC5764}} can
-  negotiate one, but it is not clear that it is used.  The sketch has
-  no way to negotiate it.
 
 ## DTLS Pre-Shared Key {#dtls-export}
 
@@ -898,12 +882,6 @@ Offer/answer ({{offer-answer}}):
 * Choosing an SRTP protection profile when no RTP media is accepted
   ({{answer}}).
 
-* This mechanism for SRTP with certificate authentication for DTLS
-  ({{answer}}).
-
-* "setup" in an answer for a session with no DTLS ({{answer}}), and
-  the source of DTLS roles when DTLS is added later ({{adding-dtls}}).
-
 * Detecting that the peer does not hold the same keys
   ({{subsequent}}).
 
@@ -922,8 +900,6 @@ Offer/answer ({{offer-answer}}):
 Key derivation and DTLS ({{key-derivation}}, {{dtls-psk}}):
 
 * What else "info" binds ({{hpke-context}}, {{sec-binding}}).
-
-* Support for the SRTP MKI ({{srtp-keys}}).
 
 * Allowing "psk_ke" as well.
 
