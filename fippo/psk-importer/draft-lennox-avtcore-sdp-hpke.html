@@ -1058,7 +1058,7 @@ svg {
 </tr></thead>
 <tfoot><tr>
 <td class="left">Lennox, et al.</td>
-<td class="center">Expires 12 June 2027</td>
+<td class="center">Expires 15 June 2027</td>
 <td class="right">[Page]</td>
 </tr></tfoot>
 </table>
@@ -1071,12 +1071,12 @@ svg {
 <dd class="internet-draft">draft-lennox-avtcore-sdp-hpke-latest</dd>
 <dt class="label-published">Published:</dt>
 <dd class="published">
-<time datetime="2026-12-09" class="published">9 December 2026</time>
+<time datetime="2026-12-12" class="published">12 December 2026</time>
     </dd>
 <dt class="label-intended-status">Intended Status:</dt>
 <dd class="intended-status">Standards Track</dd>
 <dt class="label-expires">Expires:</dt>
-<dd class="expires"><time datetime="2027-06-12">12 June 2027</time></dd>
+<dd class="expires"><time datetime="2027-06-15">15 June 2027</time></dd>
 <dt class="label-authors">Authors:</dt>
 <dd class="authors">
 <div class="author">
@@ -1140,7 +1140,7 @@ does not need to carry a post-quantum key exchange.<a href="#section-abstract-1"
         time. It is inappropriate to use Internet-Drafts as reference
         material or to cite them other than as "work in progress."<a href="#section-boilerplate.1-3" class="pilcrow">¶</a></p>
 <p id="section-boilerplate.1-4">
-        This Internet-Draft will expire on 12 June 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
+        This Internet-Draft will expire on 15 June 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="copyright">
@@ -1618,9 +1618,11 @@ not all tokens.<a href="#section-4-21.8.1" class="pilcrow">¶</a></p>
           <li class="normal" id="section-5.1-2.2">
             <p id="section-5.1-2.2.1">The offer includes one "hpke:pk" attribute for each KEM offered, in
 order of preference, each with a unique tag and the list of KDFs the
-offerer supports with that KEM, in order of preference.  It also
-includes "fingerprint", "setup" and "tls-id" as specified in
-<span>[<a href="#RFC8842" class="cite xref">RFC8842</a>]</span>.<a href="#section-5.1-2.2.1" class="pilcrow">¶</a></p>
+offerer supports with that KEM, in order of preference.  If it
+negotiates SCTP over DTLS <span>[<a href="#RFC8841" class="cite xref">RFC8841</a>]</span> (e.g., WebRTC data channels
+<span>[<a href="#RFC8831" class="cite xref">RFC8831</a>]</span>), it includes a "setup" attribute in that "m=" section.
+If compatibility with answerers that support only DTLS-SRTP is
+desired, it follows <span>[<a href="#RFC8842" class="cite xref">RFC8842</a>]</span>.<a href="#section-5.1-2.2.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-5.1-2.3">
             <p id="section-5.1-2.3.1">An offer that contains RTP media includes "hpke:srtp".<a href="#section-5.1-2.3.1" class="pilcrow">¶</a></p>
@@ -2006,10 +2008,11 @@ no way to negotiate it.<a href="#section-6.2-4.1.1" class="pilcrow">¶</a></p>
       </h2>
 <p id="section-7-1">DTLS 1.3 <span>[<a href="#RFC9147" class="cite xref">RFC9147</a>]</span> imports the exported key (<a href="#dtls-export" class="auto internal xref">Section 6.3</a>) as an
 external PSK <span>[<a href="#RFC9846" class="cite xref">RFC9846</a>]</span> using <span>[<a href="#RFC9258" class="cite xref">RFC9258</a>]</span>, with one target KDF for
-each hash algorithm the endpoint supports.  The external identity is
-"sdp-hpke".  The context is the context identifier, a 16-byte export
-with the exporter context "sdp-hpke id", which binds the PSK to this
-exchange (<span><a href="https://rfc-editor.org/rfc/rfc9258#section-5.1" class="relref">Section 5.1</a> of [<a href="#RFC9258" class="cite xref">RFC9258</a>]</span>).<a href="#section-7-1" class="pilcrow">¶</a></p>
+each hash algorithm the endpoint supports.  The external identity and
+the context are both the context identifier, a 16-byte export with the
+exporter context "sdp-hpke id".  As the external identity, it lets the
+server check the handshake against this exchange before the binder; as
+the context, it is the channel binding (<span><a href="https://rfc-editor.org/rfc/rfc9258#section-5.1" class="relref">Section 5.1</a> of [<a href="#RFC9258" class="cite xref">RFC9258</a>]</span>).<a href="#section-7-1" class="pilcrow">¶</a></p>
 <p id="section-7-2">The requirements of <span>[<a href="#RFC9846" class="cite xref">RFC9846</a>]</span> for external PSKs are met: each imported
 PSK is associated with one hash algorithm
 (<span><a href="https://rfc-editor.org/rfc/rfc9846#section-4.3.11" class="relref">Section 4.3.11</a> of [<a href="#RFC9846" class="cite xref">RFC9846</a>]</span>), is used only with DTLS 1.3
@@ -2020,33 +2023,26 @@ transport.<a href="#section-7-2" class="pilcrow">¶</a></p>
 <span>[<a href="#RFC4279" class="cite xref">RFC4279</a>]</span> and a key separate from the one used with DTLS 1.3, and a
 DTLS 1.2 handshake takes two round trips even with a PSK.  An endpoint
 that cannot do DTLS 1.3 can use this mechanism for SRTP only.<a href="#section-7-3" class="pilcrow">¶</a></p>
-<p id="section-7-4">Certificates are not sent or requested.  A handshake that does not
-select the PSK fails.<a href="#section-7-4" class="pilcrow">¶</a></p>
+<p id="section-7-4">Certificates are not sent or requested.<a href="#section-7-4" class="pilcrow">¶</a></p>
 <p id="section-7-5">DTLS roles are determined by "setup" <span>[<a href="#RFC4145" class="cite xref">RFC4145</a>]</span> as in <span>[<a href="#RFC8842" class="cite xref">RFC8842</a>]</span>.<a href="#section-7-5" class="pilcrow">¶</a></p>
-<p id="section-7-6">The handshake uses the "psk_dhe_ke" key exchange mode with a classical
-group such as X25519.  The post-quantum part comes from the PSK, so a
-hybrid group is not needed, and each flight still fits in one packet.
-The (EC)DHE exchange is there because widely used implementations
-require it, not for what it adds (<a href="#sec-fs" class="auto internal xref">Section 10.5</a>): BoringSSL offers and
-accepts only "psk_dhe_ke", NSS offers only "psk_dhe_ke", and Bouncy
-Castle selects only "psk_dhe_ke" as a server.<a href="#section-7-6" class="pilcrow">¶</a></p>
-<p id="section-7-7">The "use_srtp" extension is not used.<a href="#section-7-7" class="pilcrow">¶</a></p>
-<p id="section-7-8">A session with no use for DTLS other than SRTP keying does not perform a
+<p id="section-7-6">Endpoints <span class="bcp14">MUST</span> implement the "psk_ke" key exchange mode
+(<span><a href="https://rfc-editor.org/rfc/rfc9846#section-4.3.9" class="relref">Section 4.3.9</a> of [<a href="#RFC9846" class="cite xref">RFC9846</a>]</span>), and the handshake uses it.  The
+post-quantum part comes from the PSK, so the handshake carries no key
+share.<a href="#section-7-6" class="pilcrow">¶</a></p>
+<p id="section-7-7">In handshakes that use this mechanism, clients do not offer the
+"use_srtp" extension and servers do not select it.  After an answer
+that negotiates this mechanism, the DTLS client <span class="bcp14">MUST</span> include a PSK
+identity and binder, and the server <span class="bcp14">MUST</span> reject a ClientHello without
+them.<a href="#section-7-7" class="pilcrow">¶</a></p>
+<p id="section-7-8">Until the answer arrives, an offerer that is compatible with answerers
+that support only DTLS-SRTP (<a href="#initial-offer" class="auto internal xref">Section 5.1</a>) can receive a
+ClientHello without a PSK identity and binder from such a client.
+The offerer continues the handshake with DTLS-SRTP and validates the
+certificate against the fingerprint in the answer once it arrives; if
+the answer negotiates this mechanism instead, the handshake fails.<a href="#section-7-8" class="pilcrow">¶</a></p>
+<p id="section-7-9">A session with no use for DTLS other than SRTP keying does not perform a
 DTLS handshake at all.  An endpoint that supports only SRTP needs no
-DTLS implementation; it rejects media that needs DTLS.<a href="#section-7-8" class="pilcrow">¶</a></p>
-<p id="section-7-9"><strong>Open questions:</strong><a href="#section-7-9" class="pilcrow">¶</a></p>
-<ul class="normal">
-<li class="normal" id="section-7-10.1">
-          <p id="section-7-10.1.1">Whether "psk_ke" is allowed as well, for implementations that
-support it.  The client can offer both modes
-(<span><a href="https://rfc-editor.org/rfc/rfc9846#section-4.3.9" class="relref">Section 4.3.9</a> of [<a href="#RFC9846" class="cite xref">RFC9846</a>]</span>) and the server selects "psk_ke" by
-sending no "key_share" in its ServerHello.<a href="#section-7-10.1.1" class="pilcrow">¶</a></p>
-</li>
-        <li class="normal" id="section-7-10.2">
-          <p id="section-7-10.2.1">Whether early data can be sent with the external PSK, so that the
-first SCTP packets accompany the ClientHello.<a href="#section-7-10.2.1" class="pilcrow">¶</a></p>
-</li>
-      </ul>
+DTLS implementation; it rejects media that needs DTLS.<a href="#section-7-9" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="early">
@@ -2247,20 +2243,11 @@ because they are not long-term secrets; they exist only for the
 lifetime of one transport and are deleted with it.<a href="#section-10.5-2.4.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-10.5-2.5">
-            <p id="section-10.5-2.5.1">With "psk_dhe_ke", a recording of the DTLS association is protected
-against later disclosure of the PSK by the classical (EC)DHE
-exchange, not against a quantum attacker.  That protection matters
-only while the DTLS traffic secrets are better protected than the
-PSK, and both are held by the same endpoints for the same time.  It
-gives SRTP nothing.<a href="#section-10.5-2.5.1" class="pilcrow">¶</a></p>
-</li>
-          <li class="normal" id="section-10.5-2.6">
-            <p id="section-10.5-2.6.1">If "psk_ke" is allowed (<a href="#dtls-psk" class="auto internal xref">Section 7</a>), DTLS that uses it is not
-forward secret with respect to the PSK
-(<span><a href="https://rfc-editor.org/rfc/rfc9846#appendix-F.1" class="relref">Appendix F.1</a> of [<a href="#RFC9846" class="cite xref">RFC9846</a>]</span>): anyone who obtains the PSK can decrypt
-a recording of the DTLS association.  As with the SRTP keys, this is
-acceptable because the PSK exists only for the lifetime of one
-transport.<a href="#section-10.5-2.6.1" class="pilcrow">¶</a></p>
+            <p id="section-10.5-2.5.1">DTLS with "psk_ke" (<a href="#dtls-psk" class="auto internal xref">Section 7</a>) is not forward secret with respect
+to the PSK (<span><a href="https://rfc-editor.org/rfc/rfc9846#appendix-F.1" class="relref">Appendix F.1</a> of [<a href="#RFC9846" class="cite xref">RFC9846</a>]</span>): anyone who obtains the PSK
+can decrypt a recording of the DTLS association.  As with the SRTP
+keys, this is acceptable because the PSK exists only for the
+lifetime of one transport.<a href="#section-10.5-2.5.1" class="pilcrow">¶</a></p>
 </li>
         </ul>
 </section>
@@ -2273,9 +2260,8 @@ transport.<a href="#section-10.5-2.6.1" class="pilcrow">¶</a></p>
 <p id="section-10.6-1"><strong>To be written:</strong><a href="#section-10.6-1" class="pilcrow">¶</a></p>
 <ul class="normal">
 <li class="normal" id="section-10.6-2.1">
-            <p id="section-10.6-2.1.1">All post-quantum confidentiality depends on the KEM, since the
-DTLS handshake uses a classical group.  The consequences of offering
-a KEM that is not a hybrid.<a href="#section-10.6-2.1.1" class="pilcrow">¶</a></p>
+            <p id="section-10.6-2.1.1">All post-quantum confidentiality depends on the KEM.  The
+consequences of offering a KEM that is not a hybrid.<a href="#section-10.6-2.1.1" class="pilcrow">¶</a></p>
 </li>
         </ul>
 </section>
@@ -2375,6 +2361,10 @@ profiles registry.<a href="#section-11-4.2.1" class="pilcrow">¶</a></p>
         <dd>
 <span class="refAuthor">Leiba, B.</span>, <span class="refTitle">"Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</span>, <span class="seriesInfo">BCP 14</span>, <span class="seriesInfo">RFC 8174</span>, <span class="seriesInfo">DOI 10.17487/RFC8174</span>, <time datetime="2017-05" class="refDate">May 2017</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8174">https://www.rfc-editor.org/rfc/rfc8174</a>&gt;</span>. </dd>
 <dd class="break"></dd>
+<dt id="RFC8841">[RFC8841]</dt>
+        <dd>
+<span class="refAuthor">Holmberg, C.</span>, <span class="refAuthor">Shpount, R.</span>, <span class="refAuthor">Loreto, S.</span>, and <span class="refAuthor">G. Camarillo</span>, <span class="refTitle">"Session Description Protocol (SDP) Offer/Answer Procedures for Stream Control Transmission Protocol (SCTP) over Datagram Transport Layer Security (DTLS) Transport"</span>, <span class="seriesInfo">RFC 8841</span>, <span class="seriesInfo">DOI 10.17487/RFC8841</span>, <time datetime="2021-01" class="refDate">January 2021</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8841">https://www.rfc-editor.org/rfc/rfc8841</a>&gt;</span>. </dd>
+<dd class="break"></dd>
 <dt id="RFC8842">[RFC8842]</dt>
         <dd>
 <span class="refAuthor">Holmberg, C.</span> and <span class="refAuthor">R. Shpount</span>, <span class="refTitle">"Session Description Protocol (SDP) Offer/Answer Considerations for Datagram Transport Layer Security (DTLS) and Transport Layer Security (TLS)"</span>, <span class="seriesInfo">RFC 8842</span>, <span class="seriesInfo">DOI 10.17487/RFC8842</span>, <time datetime="2021-01" class="refDate">January 2021</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8842">https://www.rfc-editor.org/rfc/rfc8842</a>&gt;</span>. </dd>
@@ -2435,6 +2425,10 @@ profiles registry.<a href="#section-11-4.2.1" class="pilcrow">¶</a></p>
 <dt id="RFC8827">[RFC8827]</dt>
         <dd>
 <span class="refAuthor">Rescorla, E.</span>, <span class="refTitle">"WebRTC Security Architecture"</span>, <span class="seriesInfo">RFC 8827</span>, <span class="seriesInfo">DOI 10.17487/RFC8827</span>, <time datetime="2021-01" class="refDate">January 2021</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8827">https://www.rfc-editor.org/rfc/rfc8827</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC8831">[RFC8831]</dt>
+        <dd>
+<span class="refAuthor">Jesup, R.</span>, <span class="refAuthor">Loreto, S.</span>, and <span class="refAuthor">M. Tüxen</span>, <span class="refTitle">"WebRTC Data Channels"</span>, <span class="seriesInfo">RFC 8831</span>, <span class="seriesInfo">DOI 10.17487/RFC8831</span>, <time datetime="2021-01" class="refDate">January 2021</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8831">https://www.rfc-editor.org/rfc/rfc8831</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 <dt id="RFC8844">[RFC8844]</dt>
         <dd>
@@ -2545,12 +2539,6 @@ the source of DTLS roles when DTLS is added later (<a href="#adding-dtls" class=
 </li>
         <li class="normal" id="appendix-A-7.2">
           <p id="appendix-A-7.2.1">Support for the SRTP MKI (<a href="#srtp-keys" class="auto internal xref">Section 6.2</a>).<a href="#appendix-A-7.2.1" class="pilcrow">¶</a></p>
-</li>
-        <li class="normal" id="appendix-A-7.3">
-          <p id="appendix-A-7.3.1">Allowing "psk_ke" as well.<a href="#appendix-A-7.3.1" class="pilcrow">¶</a></p>
-</li>
-        <li class="normal" id="appendix-A-7.4">
-          <p id="appendix-A-7.4.1">Early data.<a href="#appendix-A-7.4.1" class="pilcrow">¶</a></p>
 </li>
       </ul>
 <p id="appendix-A-8">Key lifetime and reuse:<a href="#appendix-A-8" class="pilcrow">¶</a></p>
