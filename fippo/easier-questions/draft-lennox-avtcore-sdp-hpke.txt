@@ -446,7 +446,8 @@ Table of Contents
       "hpke:enc" whose tag or KDF does not match an offered "hpke:pk",
       an encapsulated secret of the wrong length for the KEM, or an
       "hpke:srtp" that names a profile that was not offered or appears
-      without "hpke:enc".
+      without "hpke:enc".  A decapsulation failure is handled like an
+      invalid answer.
 
    *  KEMs with implicit rejection, such as ML-KEM, do not fail to
       decapsulate a modified encapsulated secret but produce different
@@ -524,9 +525,6 @@ Table of Contents
       added to a transport that so far carried only SRTP, the DTLS
       handshake uses the PSK exported from the existing HPKE context
       (Section 6.3).  No new key pair or encapsulated secret is needed.
-
-   *  The DTLS roles come from "setup" in the offer and answer that add
-      DTLS (Section 5.1, Section 5.2).
 
 5.5.  Multiple Answers and Forking
 

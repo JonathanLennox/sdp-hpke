@@ -1713,7 +1713,8 @@ of the KEM private keys and uses DTLS-SRTP.<a href="#section-5.3-2.2.1" class="p
 "hpke:enc" whose tag or KDF does not match an offered "hpke:pk", an
 encapsulated secret of the wrong length for the KEM, or an
 "hpke:srtp" that names a profile that was not offered or appears
-without "hpke:enc".<a href="#section-5.3-2.3.1" class="pilcrow">¶</a></p>
+without "hpke:enc".  A decapsulation failure is handled like an
+invalid answer.<a href="#section-5.3-2.3.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-5.3-2.4">
             <p id="section-5.3-2.4.1">KEMs with implicit rejection, such as ML-KEM, do not fail to
@@ -1825,10 +1826,6 @@ added to a transport that so far carried only SRTP, the DTLS
 handshake uses the PSK exported from the existing HPKE context
 (<a href="#dtls-export" class="auto internal xref">Section 6.3</a>).  No new key pair or encapsulated secret is
 needed.<a href="#section-5.4.2-2.1.1" class="pilcrow">¶</a></p>
-</li>
-            <li class="normal" id="section-5.4.2-2.2">
-              <p id="section-5.4.2-2.2.1">The DTLS roles come from "setup" in the offer and answer that add
-DTLS (<a href="#initial-offer" class="auto internal xref">Section 5.1</a>, <a href="#answer" class="auto internal xref">Section 5.2</a>).<a href="#section-5.4.2-2.2.1" class="pilcrow">¶</a></p>
 </li>
           </ul>
 </section>
