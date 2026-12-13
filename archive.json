@@ -1,6 +1,6 @@
 {
   "magic": "E!vIA5L86J2I",
-  "timestamp": "2026-12-10T12:18:01.824162+00:00",
+  "timestamp": "2026-12-13T10:59:06.140274+00:00",
   "repo": "JonathanLennox/sdp-hpke",
   "labels": [
     {
@@ -195,13 +195,13 @@
       "labels": [],
       "body": "\"hpke:id\" carries a 16-byte export of the HPKE context instead of a bare token. Both endpoints compute the same value whoever was the recipient, so it works after a role change, and a peer that lost state or moved cannot produce it. A hash of \"enc\" would not show that, since anyone who saw the signaling can compute it.\n\nThe length is fixed at 16 bytes and not taken from the attribute, so a peer cannot weaken the comparison with a shorter value.\n\nThis can be exposed to applications.",
       "createdAt": "2026-12-02T12:46:11Z",
-      "updatedAt": "2026-12-09T19:31:12Z",
+      "updatedAt": "2026-12-12T08:31:29Z",
       "baseRepository": "JonathanLennox/sdp-hpke",
       "baseRefName": "main",
-      "baseRefOid": "aecca4f34a52c88beea9440af5f1e304b8535a52",
+      "baseRefOid": "6b374a7552a7b5d75312c95c9d3b9da9192cee13",
       "headRepository": "JonathanLennox/sdp-hpke",
       "headRefName": "fippo/hpke-id",
-      "headRefOid": "b878e7406a811875b074c07a51ae37b3fba3ce8f",
+      "headRefOid": "c71063c2e02b60194a8b36f9a4f37d47655cbefb",
       "closedAt": null,
       "mergedAt": null,
       "mergedBy": null,
@@ -511,13 +511,13 @@
       "labels": [],
       "body": "One export instead of one per hash; the importer gives each hash its own PSK and identity. The context identifier is the importer context as the channel binding, so it shows up in the ClientHello.\n\n(depends on #3 for the context identifier, trivial rebase)",
       "createdAt": "2026-12-09T21:08:51Z",
-      "updatedAt": "2026-12-10T07:03:49Z",
+      "updatedAt": "2026-12-12T08:41:32Z",
       "baseRepository": "JonathanLennox/sdp-hpke",
       "baseRefName": "main",
-      "baseRefOid": "aecca4f34a52c88beea9440af5f1e304b8535a52",
+      "baseRefOid": "6b374a7552a7b5d75312c95c9d3b9da9192cee13",
       "headRepository": "JonathanLennox/sdp-hpke",
       "headRefName": "fippo/psk-importer",
-      "headRefOid": "4f80c24c9ba215b6fdf5172dee51fe3e3aa69343",
+      "headRefOid": "e5ec332c89a8dfc50fba640eda9528e0dc09c490",
       "closedAt": null,
       "mergedAt": null,
       "mergedBy": null,
@@ -561,8 +561,264 @@
               "updatedAt": "2026-12-10T07:03:49Z"
             }
           ]
+        },
+        {
+          "id": "PRR_kwDOWB78r88AAAABdlm8wQ",
+          "commit": {
+            "abbreviatedOid": "4f80c24"
+          },
+          "author": "fippo",
+          "authorAssociation": "COLLABORATOR",
+          "state": "COMMENTED",
+          "body": "",
+          "createdAt": "2026-12-10T13:18:38Z",
+          "updatedAt": "2026-12-10T13:18:38Z",
+          "comments": [
+            {
+              "originalPosition": 29,
+              "body": "Then it is in both fields? Does not hurt so updated locally.",
+              "createdAt": "2026-12-10T13:18:38Z",
+              "updatedAt": "2026-12-10T13:18:38Z"
+            }
+          ]
+        },
+        {
+          "id": "PRR_kwDOWB78r88AAAABdlnYJw",
+          "commit": {
+            "abbreviatedOid": "4f80c24"
+          },
+          "author": "fippo",
+          "authorAssociation": "COLLABORATOR",
+          "state": "COMMENTED",
+          "body": "",
+          "createdAt": "2026-12-10T13:19:00Z",
+          "updatedAt": "2026-12-10T13:19:00Z",
+          "comments": [
+            {
+              "originalPosition": 72,
+              "body": "BoringSSL doesn't support that currently [here](https://boringssl.googlesource.com/boringssl/+/2f17b3f18715ba97e8e6003212818a11e2285a2a/ssl/tls13_client.cc?pli=1#532) but we can try asking.\r\n\r\nMy prototype does psk_dhe_ke with only X25519 in the key share, so the handshake is small (but smaller is better for congestion window considerations) and the PSK provides PQ security via\r\n```\r\nEarly Secret     = HKDF-Extract(0, PSK)\r\nHandshake Secret = HKDF-Extract(Derive(Early Secret), X25519-Secret)\r\n```",
+              "createdAt": "2026-12-10T13:19:00Z",
+              "updatedAt": "2026-12-10T13:19:01Z"
+            }
+          ]
+        },
+        {
+          "id": "PRR_kwDOWB78r88AAAABdl4lxw",
+          "commit": {
+            "abbreviatedOid": "4f80c24"
+          },
+          "author": "fippo",
+          "authorAssociation": "COLLABORATOR",
+          "state": "COMMENTED",
+          "body": "",
+          "createdAt": "2026-12-10T13:36:18Z",
+          "updatedAt": "2026-12-10T13:36:18Z",
+          "comments": [
+            {
+              "originalPosition": 107,
+              "body": "Dropping :+1: \r\n\r\nWithout SNAP (putting the SCTP INIT into the SDP) this would the be SCTP INIT which would comfortably fit size-wise.\r\nWith SNAP the data would be either the DCEP open plus application data or just application data if prenegotiated channels are used. Unknown size so you only benefit in some hard to understand cases.\r\n\r\n",
+              "createdAt": "2026-12-10T13:36:18Z",
+              "updatedAt": "2026-12-10T13:36:18Z"
+            }
+          ]
+        },
+        {
+          "id": "PRR_kwDOWB78r88AAAABdnRK1A",
+          "commit": {
+            "abbreviatedOid": "4f80c24"
+          },
+          "author": "fippo",
+          "authorAssociation": "COLLABORATOR",
+          "state": "COMMENTED",
+          "body": "",
+          "createdAt": "2026-12-10T14:56:47Z",
+          "updatedAt": "2026-12-10T14:56:48Z",
+          "comments": [
+            {
+              "originalPosition": 81,
+              "body": "Good catch! We have to handle the \"DTLS client hello arrives before answer\" case. How often that is the case...\r\n\r\nIn the prototype I have I cache until the answer arrived. Which is the case where DTLS-SRTP is a bit faster since it can complete the handshake but then needs to wait for the answer fingerprint before doing anything.\r\n\r\nThe lack of a PSK identity and binder would let the offerer (dtls actpass server) conclude this is a DTLS-SRTP peer (we do not [mandate use_srtp for WebRTC surprisingly](https://github.com/pion/webrtc/pull/3699)) and switch to DTLS-SRTP \"mode\". Effort but doable.\r\n\r\nHow is this (indented line depending on whether we allow psk_dhe_ke)\r\n```\r\nHandshakes that use this mechanism include a PSK identity and binder,\r\nand no \"use_srtp\" extension; a server does not select \"use_srtp\".\r\n      With \"psk_dhe_ke\", the key share is only for a classical group.\r\nAfter an answer that negotiates this mechanism, the DTLS client MUST\r\ninclude a PSK identity and binder, and the server MUST reject a\r\nClientHello without them.\r\n\r\nUntil the answer arrives, an offerer that includes \"fingerprint\" for compatibility\r\ncan receive a ClientHello without a PSK identity and binder from a client that supports\r\nonly DTLS-SRTP.\r\n\r\nThe offerer continues the handshake with DTLS-SRTP and validates the\r\ncertificate against the fingerprint in the answer once it arrives; if the answer negotiates\r\nthis mechanism instead, the handshake fails.\r\n```\r\n\r\n:+1: for calling fingerprint offers \"backward-compat\".",
+              "createdAt": "2026-12-10T14:56:47Z",
+              "updatedAt": "2026-12-10T14:56:48Z"
+            }
+          ]
+        },
+        {
+          "id": "PRR_kwDOWB78r88AAAABdvwiXQ",
+          "commit": {
+            "abbreviatedOid": "4f80c24"
+          },
+          "author": "martinthomson",
+          "authorAssociation": "COLLABORATOR",
+          "state": "COMMENTED",
+          "body": "",
+          "createdAt": "2026-12-11T01:11:21Z",
+          "updatedAt": "2026-12-11T01:11:21Z",
+          "comments": [
+            {
+              "originalPosition": 81,
+              "body": "I like that.\n\nI'm not thrilled with the \"classical group\" and \"psk_dhe_ke\" option.  I'd hold my nose if people felt it necessary to get deployment, but as I noted, I think we can rely on a pure PSK implementation being achievable.",
+              "createdAt": "2026-12-11T01:11:21Z",
+              "updatedAt": "2026-12-11T01:11:22Z"
+            }
+          ]
         }
       ]
+    },
+    {
+      "number": 10,
+      "id": "PR_kwDOWB78r88AAAABWJJG5Q",
+      "title": "Don't require DTLS-SRTP compatibility in the offer",
+      "url": "https://github.com/JonathanLennox/sdp-hpke/pull/10",
+      "state": "MERGED",
+      "author": "fippo",
+      "authorAssociation": "COLLABORATOR",
+      "assignees": [],
+      "labels": [],
+      "body": "",
+      "createdAt": "2026-12-11T18:43:00Z",
+      "updatedAt": "2026-12-11T21:32:09Z",
+      "baseRepository": "JonathanLennox/sdp-hpke",
+      "baseRefName": "main",
+      "baseRefOid": "aecca4f34a52c88beea9440af5f1e304b8535a52",
+      "headRepository": "JonathanLennox/sdp-hpke",
+      "headRefName": "fippo/fingerprint-optional",
+      "headRefOid": "88ef569e016ef8f4d337027989f79e3d5576573a",
+      "closedAt": "2026-12-11T21:32:05Z",
+      "mergedAt": "2026-12-11T21:32:05Z",
+      "mergedBy": "fippo",
+      "mergeCommit": {
+        "oid": "6b374a7552a7b5d75312c95c9d3b9da9192cee13"
+      },
+      "comments": [
+        {
+          "author": "fippo",
+          "authorAssociation": "COLLABORATOR",
+          "body": "trying to avoid saying \"tls-id\" which isn't implemented by browsers at least ;-)",
+          "createdAt": "2026-12-11T18:43:27Z",
+          "updatedAt": "2026-12-11T18:43:27Z"
+        }
+      ],
+      "reviews": [
+        {
+          "id": "PRR_kwDOWB78r88AAAABd8hcNQ",
+          "commit": {
+            "abbreviatedOid": "8c61f70"
+          },
+          "author": "JonathanLennox",
+          "authorAssociation": "OWNER",
+          "state": "COMMENTED",
+          "body": "",
+          "createdAt": "2026-12-11T18:52:52Z",
+          "updatedAt": "2026-12-11T18:52:58Z",
+          "comments": [
+            {
+              "originalPosition": 6,
+              "body": "I think \"setup\" will only be needed if you're doing DTLS?",
+              "createdAt": "2026-12-11T18:52:52Z",
+              "updatedAt": "2026-12-11T18:52:58Z"
+            }
+          ]
+        },
+        {
+          "id": "PRR_kwDOWB78r88AAAABd8xAZQ",
+          "commit": {
+            "abbreviatedOid": "8c61f70"
+          },
+          "author": "fippo",
+          "authorAssociation": "COLLABORATOR",
+          "state": "COMMENTED",
+          "body": "",
+          "createdAt": "2026-12-11T19:09:07Z",
+          "updatedAt": "2026-12-11T19:09:08Z",
+          "comments": [
+            {
+              "originalPosition": 6,
+              "body": "updated, either with datachannel or via 8842",
+              "createdAt": "2026-12-11T19:09:07Z",
+              "updatedAt": "2026-12-11T19:09:08Z"
+            }
+          ]
+        },
+        {
+          "id": "PRR_kwDOWB78r88AAAABd9NqlA",
+          "commit": {
+            "abbreviatedOid": "9735912"
+          },
+          "author": "JonathanLennox",
+          "authorAssociation": "OWNER",
+          "state": "COMMENTED",
+          "body": "",
+          "createdAt": "2026-12-11T19:43:16Z",
+          "updatedAt": "2026-12-11T19:43:24Z",
+          "comments": [
+            {
+              "originalPosition": 7,
+              "body": "I would say \"if it negotiates SCTP over DTLS {{!RFC8841}} (e.g., WebRTC data channels {{?RFC8831}})\" because 8841 is technically just the SCTP part, even if data channels are afaik the only user of it.",
+              "createdAt": "2026-12-11T19:43:16Z",
+              "updatedAt": "2026-12-11T19:43:24Z"
+            }
+          ]
+        },
+        {
+          "id": "PRR_kwDOWB78r88AAAABd97V5w",
+          "commit": {
+            "abbreviatedOid": "9735912"
+          },
+          "author": "fippo",
+          "authorAssociation": "COLLABORATOR",
+          "state": "COMMENTED",
+          "body": "",
+          "createdAt": "2026-12-11T20:31:53Z",
+          "updatedAt": "2026-12-11T20:31:53Z",
+          "comments": [
+            {
+              "originalPosition": 7,
+              "body": "wordsmith :hammer: !",
+              "createdAt": "2026-12-11T20:31:53Z",
+              "updatedAt": "2026-12-11T20:31:54Z"
+            }
+          ]
+        },
+        {
+          "id": "PRR_kwDOWB78r88AAAABd-mjQg",
+          "commit": {
+            "abbreviatedOid": "88ef569"
+          },
+          "author": "JonathanLennox",
+          "authorAssociation": "OWNER",
+          "state": "APPROVED",
+          "body": "",
+          "createdAt": "2026-12-11T21:19:14Z",
+          "updatedAt": "2026-12-11T21:19:14Z",
+          "comments": []
+        }
+      ]
+    },
+    {
+      "number": 11,
+      "id": "PR_kwDOWB78r88AAAABWWXbiw",
+      "title": "Describe answer validation and DTLS roles, drop MKI",
+      "url": "https://github.com/JonathanLennox/sdp-hpke/pull/11",
+      "state": "OPEN",
+      "author": "fippo",
+      "authorAssociation": "COLLABORATOR",
+      "assignees": [],
+      "labels": [],
+      "body": "* The DTLS roles come from \"setup\" in the exchange that adds DTLS.\n* There is no certificate fallback when the mechanism is used.\n* No MKI.",
+      "createdAt": "2026-12-12T17:27:23Z",
+      "updatedAt": "2026-12-12T17:27:24Z",
+      "baseRepository": "JonathanLennox/sdp-hpke",
+      "baseRefName": "main",
+      "baseRefOid": "6b374a7552a7b5d75312c95c9d3b9da9192cee13",
+      "headRepository": "JonathanLennox/sdp-hpke",
+      "headRefName": "fippo/easier-questions",
+      "headRefOid": "ee10e1639c76ad3613c0434c62384a075ac25a33",
+      "closedAt": null,
+      "mergedAt": null,
+      "mergedBy": null,
+      "mergeCommit": null,
+      "comments": [],
+      "reviews": []
     }
   ]
 }
