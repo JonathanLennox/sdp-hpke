@@ -1058,7 +1058,7 @@ svg {
 </tr></thead>
 <tfoot><tr>
 <td class="left">Lennox, et al.</td>
-<td class="center">Expires 15 June 2027</td>
+<td class="center">Expires 17 June 2027</td>
 <td class="right">[Page]</td>
 </tr></tfoot>
 </table>
@@ -1071,12 +1071,12 @@ svg {
 <dd class="internet-draft">draft-lennox-avtcore-sdp-hpke-latest</dd>
 <dt class="label-published">Published:</dt>
 <dd class="published">
-<time datetime="2026-12-12" class="published">12 December 2026</time>
+<time datetime="2026-12-14" class="published">14 December 2026</time>
     </dd>
 <dt class="label-intended-status">Intended Status:</dt>
 <dd class="intended-status">Standards Track</dd>
 <dt class="label-expires">Expires:</dt>
-<dd class="expires"><time datetime="2027-06-15">15 June 2027</time></dd>
+<dd class="expires"><time datetime="2027-06-17">17 June 2027</time></dd>
 <dt class="label-authors">Authors:</dt>
 <dd class="authors">
 <div class="author">
@@ -1140,7 +1140,7 @@ does not need to carry a post-quantum key exchange.<a href="#section-abstract-1"
         time. It is inappropriate to use Internet-Drafts as reference
         material or to cite them other than as "work in progress."<a href="#section-boilerplate.1-3" class="pilcrow">¶</a></p>
 <p id="section-boilerplate.1-4">
-        This Internet-Draft will expire on 15 June 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
+        This Internet-Draft will expire on 17 June 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="copyright">
@@ -1689,17 +1689,6 @@ in <a href="#key-derivation" class="auto internal xref">Section 6</a>.<a href="#
             <p id="section-5.2-4.1.1">Whether the answerer chooses an SRTP protection profile whenever one
 is offered, or only when it accepts RTP media.<a href="#section-5.2-4.1.1" class="pilcrow">¶</a></p>
 </li>
-          <li class="normal" id="section-5.2-4.2">
-            <p id="section-5.2-4.2.1">Whether an answer can use this mechanism for SRTP while keeping
-certificate authentication for DTLS.<a href="#section-5.2-4.2.1" class="pilcrow">¶</a></p>
-</li>
-          <li class="normal" id="section-5.2-4.3">
-            <p id="section-5.2-4.3.1">Whether the answer includes "setup" when the session has no use for
-DTLS.  Nothing uses the DTLS roles in that case; the direction of
-the SRTP keys comes from the offer/answer roles.  Including it
-always is one rule instead of two, and settles the roles in case
-DTLS is added to the transport later (<a href="#adding-dtls" class="auto internal xref">Section 5.4.2</a>).<a href="#section-5.2-4.3.1" class="pilcrow">¶</a></p>
-</li>
         </ul>
 </section>
 </div>
@@ -1722,12 +1711,18 @@ authentication: a DTLS handshake that does not use the PSK fails.<a href="#secti
 of the KEM private keys and uses DTLS-SRTP.<a href="#section-5.3-2.2.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-5.3-2.3">
-            <p id="section-5.3-2.3.1">Handling of an "hpke:enc" whose tag or KDF does not match what was
-offered, of more than one "hpke:enc", and of a decapsulation failure.<a href="#section-5.3-2.3.1" class="pilcrow">¶</a></p>
+            <p id="section-5.3-2.3.1">The answer is invalid if it contains more than one "hpke:enc", an
+"hpke:enc" whose tag or KDF does not match an offered "hpke:pk", an
+encapsulated secret of the wrong length for the KEM, or an
+"hpke:srtp" that names a profile that was not offered or appears
+without "hpke:enc".  A decapsulation failure is handled like an
+invalid answer.<a href="#section-5.3-2.3.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-5.3-2.4">
-            <p id="section-5.3-2.4.1">Handling of an "hpke:srtp" in the answer that names a profile that was
-not offered, or that appears without "hpke:enc".<a href="#section-5.3-2.4.1" class="pilcrow">¶</a></p>
+            <p id="section-5.3-2.4.1">KEMs with implicit rejection, such as ML-KEM, do not fail to
+decapsulate a modified encapsulated secret but produce different
+keys.  The modification then shows up as a failed DTLS handshake or
+SRTP authentication failures.<a href="#section-5.3-2.4.1" class="pilcrow">¶</a></p>
 </li>
         </ul>
 </section>
@@ -1832,14 +1827,6 @@ added to a transport that so far carried only SRTP, the DTLS
 handshake uses the PSK exported from the existing HPKE context
 (<a href="#dtls-export" class="auto internal xref">Section 6.4</a>).  No new key pair or encapsulated secret is
 needed.<a href="#section-5.4.2-2.1.1" class="pilcrow">¶</a></p>
-</li>
-          </ul>
-<p id="section-5.4.2-3"><strong>Open questions:</strong><a href="#section-5.4.2-3" class="pilcrow">¶</a></p>
-<ul class="normal">
-<li class="normal" id="section-5.4.2-4.1">
-              <p id="section-5.4.2-4.1.1">Where the DTLS roles come from: "setup" in the original answer, if
-it is always included (<a href="#answer" class="auto internal xref">Section 5.2</a>), or "setup" in the offer and
-answer that add DTLS.<a href="#section-5.4.2-4.1.1" class="pilcrow">¶</a></p>
 </li>
           </ul>
 </section>
@@ -1989,15 +1976,6 @@ the offerer in the exchange that chose the profile (<a href="#adding-srtp" class
 </li>
           <li class="normal" id="section-6.3-2.6">
             <p id="section-6.3-2.6.1">Any other features of DTLS-SRTP that have no equivalent here.<a href="#section-6.3-2.6.1" class="pilcrow">¶</a></p>
-</li>
-        </ul>
-<p id="section-6.3-3"><strong>Open questions:</strong><a href="#section-6.3-3" class="pilcrow">¶</a></p>
-<ul class="normal">
-<li class="normal" id="section-6.3-4.1">
-            <p id="section-6.3-4.1.1">Whether the SRTP Master Key Identifier (MKI) is supported.  Both
-SDP Security Descriptions <span>[<a href="#RFC4568" class="cite xref">RFC4568</a>]</span> and DTLS-SRTP <span>[<a href="#RFC5764" class="cite xref">RFC5764</a>]</span> can
-negotiate one, but it is not clear that it is used.  The sketch has
-no way to negotiate it.<a href="#section-6.3-4.1.1" class="pilcrow">¶</a></p>
 </li>
         </ul>
 </section>
@@ -2575,31 +2553,23 @@ profiles registry.<a href="#appendix-A-3.7.1" class="pilcrow">¶</a></p>
 (<a href="#answer" class="auto internal xref">Section 5.2</a>).<a href="#appendix-A-5.3.1" class="pilcrow">¶</a></p>
 </li>
         <li class="normal" id="appendix-A-5.4">
-          <p id="appendix-A-5.4.1">This mechanism for SRTP with certificate authentication for DTLS
-(<a href="#answer" class="auto internal xref">Section 5.2</a>).<a href="#appendix-A-5.4.1" class="pilcrow">¶</a></p>
+          <p id="appendix-A-5.4.1">An "hpke:id" that does not match, or received with no context
+(<a href="#subsequent" class="auto internal xref">Section 5.4</a>).<a href="#appendix-A-5.4.1" class="pilcrow">¶</a></p>
 </li>
         <li class="normal" id="appendix-A-5.5">
-          <p id="appendix-A-5.5.1">"setup" in an answer for a session with no DTLS (<a href="#answer" class="auto internal xref">Section 5.2</a>), and
-the source of DTLS roles when DTLS is added later (<a href="#adding-dtls" class="auto internal xref">Section 5.4.2</a>).<a href="#appendix-A-5.5.1" class="pilcrow">¶</a></p>
+          <p id="appendix-A-5.5.1">Rekeying (<a href="#subsequent" class="auto internal xref">Section 5.4</a>).<a href="#appendix-A-5.5.1" class="pilcrow">¶</a></p>
 </li>
         <li class="normal" id="appendix-A-5.6">
-          <p id="appendix-A-5.6.1">An "hpke:id" that does not match, or received with no context
-(<a href="#subsequent" class="auto internal xref">Section 5.4</a>).<a href="#appendix-A-5.6.1" class="pilcrow">¶</a></p>
+          <p id="appendix-A-5.6.1">"fingerprint" in later offers and answers (<a href="#subsequent" class="auto internal xref">Section 5.4</a>).<a href="#appendix-A-5.6.1" class="pilcrow">¶</a></p>
 </li>
         <li class="normal" id="appendix-A-5.7">
-          <p id="appendix-A-5.7.1">Rekeying (<a href="#subsequent" class="auto internal xref">Section 5.4</a>).<a href="#appendix-A-5.7.1" class="pilcrow">¶</a></p>
+          <p id="appendix-A-5.7.1">Changing the SRTP protection profile (<a href="#adding-srtp" class="auto internal xref">Section 5.4.1</a>).<a href="#appendix-A-5.7.1" class="pilcrow">¶</a></p>
 </li>
         <li class="normal" id="appendix-A-5.8">
-          <p id="appendix-A-5.8.1">"fingerprint" in later offers and answers (<a href="#subsequent" class="auto internal xref">Section 5.4</a>).<a href="#appendix-A-5.8.1" class="pilcrow">¶</a></p>
+          <p id="appendix-A-5.8.1">A different encapsulated secret in a final answer (<a href="#forking" class="auto internal xref">Section 5.5</a>).<a href="#appendix-A-5.8.1" class="pilcrow">¶</a></p>
 </li>
         <li class="normal" id="appendix-A-5.9">
-          <p id="appendix-A-5.9.1">Changing the SRTP protection profile (<a href="#adding-srtp" class="auto internal xref">Section 5.4.1</a>).<a href="#appendix-A-5.9.1" class="pilcrow">¶</a></p>
-</li>
-        <li class="normal" id="appendix-A-5.10">
-          <p id="appendix-A-5.10.1">A different encapsulated secret in a final answer (<a href="#forking" class="auto internal xref">Section 5.5</a>).<a href="#appendix-A-5.10.1" class="pilcrow">¶</a></p>
-</li>
-        <li class="normal" id="appendix-A-5.11">
-          <p id="appendix-A-5.11.1">More than one transport (<a href="#bundle" class="auto internal xref">Section 5.6</a>).<a href="#appendix-A-5.11.1" class="pilcrow">¶</a></p>
+          <p id="appendix-A-5.9.1">More than one transport (<a href="#bundle" class="auto internal xref">Section 5.6</a>).<a href="#appendix-A-5.9.1" class="pilcrow">¶</a></p>
 </li>
       </ul>
 <p id="appendix-A-6">Key derivation and DTLS (<a href="#key-derivation" class="auto internal xref">Section 6</a>, <a href="#dtls-psk" class="auto internal xref">Section 7</a>):<a href="#appendix-A-6" class="pilcrow">¶</a></p>
@@ -2608,19 +2578,16 @@ the source of DTLS roles when DTLS is added later (<a href="#adding-dtls" class=
           <p id="appendix-A-7.1.1">What else "info" binds (<a href="#hpke-context" class="auto internal xref">Section 6.1</a>, <a href="#sec-binding" class="auto internal xref">Section 10.3</a>).<a href="#appendix-A-7.1.1" class="pilcrow">¶</a></p>
 </li>
         <li class="normal" id="appendix-A-7.2">
-          <p id="appendix-A-7.2.1">Support for the SRTP MKI (<a href="#srtp-keys" class="auto internal xref">Section 6.3</a>).<a href="#appendix-A-7.2.1" class="pilcrow">¶</a></p>
+          <p id="appendix-A-7.2.1">Allowing "psk_ke" as well.<a href="#appendix-A-7.2.1" class="pilcrow">¶</a></p>
 </li>
         <li class="normal" id="appendix-A-7.3">
-          <p id="appendix-A-7.3.1">Allowing "psk_ke" as well.<a href="#appendix-A-7.3.1" class="pilcrow">¶</a></p>
+          <p id="appendix-A-7.3.1">Use of the external PSK importer.<a href="#appendix-A-7.3.1" class="pilcrow">¶</a></p>
 </li>
         <li class="normal" id="appendix-A-7.4">
-          <p id="appendix-A-7.4.1">Use of the external PSK importer.<a href="#appendix-A-7.4.1" class="pilcrow">¶</a></p>
+          <p id="appendix-A-7.4.1">Hash algorithms for which PSKs are exported.<a href="#appendix-A-7.4.1" class="pilcrow">¶</a></p>
 </li>
         <li class="normal" id="appendix-A-7.5">
-          <p id="appendix-A-7.5.1">Hash algorithms for which PSKs are exported.<a href="#appendix-A-7.5.1" class="pilcrow">¶</a></p>
-</li>
-        <li class="normal" id="appendix-A-7.6">
-          <p id="appendix-A-7.6.1">Early data.<a href="#appendix-A-7.6.1" class="pilcrow">¶</a></p>
+          <p id="appendix-A-7.5.1">Early data.<a href="#appendix-A-7.5.1" class="pilcrow">¶</a></p>
 </li>
       </ul>
 <p id="appendix-A-8">Key lifetime and reuse:<a href="#appendix-A-8" class="pilcrow">¶</a></p>

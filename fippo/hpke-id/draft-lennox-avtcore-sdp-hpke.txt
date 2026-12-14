@@ -5,10 +5,10 @@
 Audio/Video Transport Core Maintenance                         J. Lennox
 Internet-Draft                                          8x8, Inc / Jitsi
 Intended status: Standards Track                              M. Thomson
-Expires: 15 June 2027                                            Mozilla
+Expires: 17 June 2027                                            Mozilla
                                                                P. Hancke
                                                              Independent
-                                                        12 December 2026
+                                                        14 December 2026
 
 
    Establishing SRTP and DTLS Keys Using Hybrid Public Key Encryption
@@ -56,7 +56,7 @@ Status of This Memo
    time.  It is inappropriate to use Internet-Drafts as reference
    material or to cite them other than as "work in progress."
 
-   This Internet-Draft will expire on 15 June 2027.
+   This Internet-Draft will expire on 17 June 2027.
 
 Copyright Notice
 
@@ -429,15 +429,6 @@ Table of Contents
    *  Whether the answerer chooses an SRTP protection profile whenever
       one is offered, or only when it accepts RTP media.
 
-   *  Whether an answer can use this mechanism for SRTP while keeping
-      certificate authentication for DTLS.
-
-   *  Whether the answer includes "setup" when the session has no use
-      for DTLS.  Nothing uses the DTLS roles in that case; the direction
-      of the SRTP keys comes from the offer/answer roles.  Including it
-      always is one rule instead of two, and settles the roles in case
-      DTLS is added to the transport later (Section 5.4.2).
-
 5.3.  Offerer Processing of the Answer
 
    *To be written:*
@@ -451,12 +442,17 @@ Table of Contents
    *  If the answer does not contain "hpke:enc", the offerer discards
       all of the KEM private keys and uses DTLS-SRTP.
 
-   *  Handling of an "hpke:enc" whose tag or KDF does not match what was
-      offered, of more than one "hpke:enc", and of a decapsulation
-      failure.
+   *  The answer is invalid if it contains more than one "hpke:enc", an
+      "hpke:enc" whose tag or KDF does not match an offered "hpke:pk",
+      an encapsulated secret of the wrong length for the KEM, or an
+      "hpke:srtp" that names a profile that was not offered or appears
+      without "hpke:enc".  A decapsulation failure is handled like an
+      invalid answer.
 
-   *  Handling of an "hpke:srtp" in the answer that names a profile that
-      was not offered, or that appears without "hpke:enc".
+   *  KEMs with implicit rejection, such as ML-KEM, do not fail to
+      decapsulate a modified encapsulated secret but produce different
+      keys.  The modification then shows up as a failed DTLS handshake
+      or SRTP authentication failures.
 
 5.4.  Subsequent Offers and Answers
 
@@ -529,12 +525,6 @@ Table of Contents
       added to a transport that so far carried only SRTP, the DTLS
       handshake uses the PSK exported from the existing HPKE context
       (Section 6.4).  No new key pair or encapsulated secret is needed.
-
-   *Open questions:*
-
-   *  Where the DTLS roles come from: "setup" in the original answer, if
-      it is always included (Section 5.2), or "setup" in the offer and
-      answer that add DTLS.
 
 5.5.  Multiple Answers and Forking
 
@@ -628,13 +618,6 @@ Table of Contents
    *  The same keys are used for SRTP and SRTCP, as in [RFC5764].
 
    *  Any other features of DTLS-SRTP that have no equivalent here.
-
-   *Open questions:*
-
-   *  Whether the SRTP Master Key Identifier (MKI) is supported.  Both
-      SDP Security Descriptions [RFC4568] and DTLS-SRTP [RFC5764] can
-      negotiate one, but it is not clear that it is used.  The sketch
-      has no way to negotiate it.
 
 6.4.  DTLS Pre-Shared Key
 
@@ -1102,12 +1085,6 @@ Open Issues
    *  Choosing an SRTP protection profile when no RTP media is accepted
       (Section 5.2).
 
-   *  This mechanism for SRTP with certificate authentication for DTLS
-      (Section 5.2).
-
-   *  "setup" in an answer for a session with no DTLS (Section 5.2), and
-      the source of DTLS roles when DTLS is added later (Section 5.4.2).
-
    *  An "hpke:id" that does not match, or received with no context
       (Section 5.4).
 
@@ -1124,8 +1101,6 @@ Open Issues
    Key derivation and DTLS (Section 6, Section 7):
 
    *  What else "info" binds (Section 6.1, Section 10.3).
-
-   *  Support for the SRTP MKI (Section 6.3).
 
    *  Allowing "psk_ke" as well.
 
