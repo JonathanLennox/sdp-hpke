@@ -1,6 +1,6 @@
 {
   "magic": "E!vIA5L86J2I",
-  "timestamp": "2026-12-13T10:59:06.140274+00:00",
+  "timestamp": "2026-12-15T17:47:52.476398+00:00",
   "repo": "JonathanLennox/sdp-hpke",
   "labels": [
     {
@@ -195,13 +195,13 @@
       "labels": [],
       "body": "\"hpke:id\" carries a 16-byte export of the HPKE context instead of a bare token. Both endpoints compute the same value whoever was the recipient, so it works after a role change, and a peer that lost state or moved cannot produce it. A hash of \"enc\" would not show that, since anyone who saw the signaling can compute it.\n\nThe length is fixed at 16 bytes and not taken from the attribute, so a peer cannot weaken the comparison with a shorter value.\n\nThis can be exposed to applications.",
       "createdAt": "2026-12-02T12:46:11Z",
-      "updatedAt": "2026-12-12T08:31:29Z",
+      "updatedAt": "2026-12-14T18:12:46Z",
       "baseRepository": "JonathanLennox/sdp-hpke",
       "baseRefName": "main",
-      "baseRefOid": "6b374a7552a7b5d75312c95c9d3b9da9192cee13",
+      "baseRefOid": "d3873e2147fd4a8a66247887da75d1bd34ee40e6",
       "headRepository": "JonathanLennox/sdp-hpke",
       "headRefName": "fippo/hpke-id",
-      "headRefOid": "c71063c2e02b60194a8b36f9a4f37d47655cbefb",
+      "headRefOid": "ef4897b93e6eee69201c005abb66525739394709",
       "closedAt": null,
       "mergedAt": null,
       "mergedBy": null,
@@ -316,9 +316,9 @@
           "comments": [
             {
               "originalPosition": 129,
-              "body": "Added an open question about sip identitfy.\r\n\r\nSignaling or application stripping e.g. pk or srtp protection suites means we should only take what is negotiated as input.",
+              "body": "Added an open question about sip identity.\r\n\r\nSignaling or application stripping e.g. pk or srtp protection suites means we should only take what is negotiated as input.",
               "createdAt": "2026-12-04T09:58:31Z",
-              "updatedAt": "2026-12-04T10:00:26Z"
+              "updatedAt": "2026-12-14T18:24:11Z"
             }
           ]
         },
@@ -799,26 +799,55 @@
       "id": "PR_kwDOWB78r88AAAABWWXbiw",
       "title": "Describe answer validation and DTLS roles, drop MKI",
       "url": "https://github.com/JonathanLennox/sdp-hpke/pull/11",
-      "state": "OPEN",
+      "state": "MERGED",
       "author": "fippo",
       "authorAssociation": "COLLABORATOR",
       "assignees": [],
       "labels": [],
       "body": "* The DTLS roles come from \"setup\" in the exchange that adds DTLS.\n* There is no certificate fallback when the mechanism is used.\n* No MKI.",
       "createdAt": "2026-12-12T17:27:23Z",
-      "updatedAt": "2026-12-12T17:27:24Z",
+      "updatedAt": "2026-12-14T18:06:14Z",
       "baseRepository": "JonathanLennox/sdp-hpke",
       "baseRefName": "main",
       "baseRefOid": "6b374a7552a7b5d75312c95c9d3b9da9192cee13",
       "headRepository": "JonathanLennox/sdp-hpke",
       "headRefName": "fippo/easier-questions",
       "headRefOid": "ee10e1639c76ad3613c0434c62384a075ac25a33",
-      "closedAt": null,
-      "mergedAt": null,
-      "mergedBy": null,
-      "mergeCommit": null,
+      "closedAt": "2026-12-14T18:06:10Z",
+      "mergedAt": "2026-12-14T18:06:10Z",
+      "mergedBy": "fippo",
+      "mergeCommit": {
+        "oid": "d3873e2147fd4a8a66247887da75d1bd34ee40e6"
+      },
       "comments": [],
-      "reviews": []
+      "reviews": [
+        {
+          "id": "PRR_kwDOWB78r88AAAABeOlL0g",
+          "commit": {
+            "abbreviatedOid": "ee10e16"
+          },
+          "author": "martinthomson",
+          "authorAssociation": "COLLABORATOR",
+          "state": "APPROVED",
+          "body": "",
+          "createdAt": "2026-12-14T01:18:17Z",
+          "updatedAt": "2026-12-14T01:18:17Z",
+          "comments": []
+        },
+        {
+          "id": "PRR_kwDOWB78r88AAAABeaWLYw",
+          "commit": {
+            "abbreviatedOid": "ee10e16"
+          },
+          "author": "JonathanLennox",
+          "authorAssociation": "OWNER",
+          "state": "APPROVED",
+          "body": "",
+          "createdAt": "2026-12-14T17:23:16Z",
+          "updatedAt": "2026-12-14T17:23:16Z",
+          "comments": []
+        }
+      ]
     }
   ]
 }
