@@ -1,6 +1,6 @@
 {
   "magic": "E!vIA5L86J2I",
-  "timestamp": "2026-12-15T17:47:52.476398+00:00",
+  "timestamp": "2026-12-17T04:02:04.542275+00:00",
   "repo": "JonathanLennox/sdp-hpke",
   "labels": [
     {
@@ -115,9 +115,17 @@
       "labels": [],
       "body": "In TLS, there is a final check on the handshake that confirms that all the negotiated parameters are not the result of something tampering with handshake messages.\n\nSDP is a little bit special in that we really do want the signaling intermediaries to tamper with much of the details, but maybe we don't want that for the key negotiation.  It's also the case that signaling intermediaries can just insert themselves into communications by advertising their own details and then terminating SRTP/DTLS/whatever themselves.\n\nIt might be relatively simple to include an integrity check over the `a=hpke` lines in the offer.  That detail would be passed as context to the HPKE exporter.  That might prevent stripping of any lines that the intermediary finds inconvenient.\n\nThe main challenge here is in defining canonicalization of the received lines.  SDP syntax is probably a little more flexible than would be ideal for this, but anything that requires parsing and transformation to another syntax comes with overheads.  One option would involve parsing, re-encoding (into something like TLS syntax), then hashing, which bounds state if we can require the `a=hpke` lines in offers to be sorted.  An offer that is out of order would be summarily rejected.",
       "createdAt": "2026-12-10T05:42:18Z",
-      "updatedAt": "2026-12-10T05:42:18Z",
+      "updatedAt": "2026-12-15T20:22:15Z",
       "closedAt": null,
-      "comments": []
+      "comments": [
+        {
+          "author": "fippo",
+          "authorAssociation": "COLLABORATOR",
+          "body": "This is similar to the confirmation of the candidates picked by ICE? Not sure if that made it into RFC 5245 but https://xmpp.org/extensions/xep-0176.html#protocol-acceptance which is kinda doable in WebRTC these days (without resorting to getStats ideally)\n\nApplications *could* get the hpke `id`, exchange it once the connection is \"established\", compare and blow up when there is a mismatch?",
+          "createdAt": "2026-12-15T20:22:15Z",
+          "updatedAt": "2026-12-15T20:22:15Z"
+        }
+      ]
     }
   ],
   "pulls": [
