@@ -5,10 +5,10 @@
 Audio/Video Transport Core Maintenance                         J. Lennox
 Internet-Draft                                          8x8, Inc / Jitsi
 Intended status: Standards Track                              M. Thomson
-Expires: 17 June 2027                                            Mozilla
+Expires: 21 June 2027                                            Mozilla
                                                                P. Hancke
                                                              Independent
-                                                        14 December 2026
+                                                        18 December 2026
 
 
    Establishing SRTP and DTLS Keys Using Hybrid Public Key Encryption
@@ -56,7 +56,7 @@ Status of This Memo
    time.  It is inappropriate to use Internet-Drafts as reference
    material or to cite them other than as "work in progress."
 
-   This Internet-Draft will expire on 17 June 2027.
+   This Internet-Draft will expire on 21 June 2027.
 
 Copyright Notice
 
@@ -421,8 +421,7 @@ Table of Contents
       preference.
 
    *  "hpke:pk" attributes that the answerer cannot parse or whose KEM
-      it does not recognize are ignored, but are still covered by the
-      binding in Section 6.
+      it does not recognize are ignored.
 
    *Open questions:*
 
@@ -563,10 +562,12 @@ Table of Contents
       chose, and the HPKE KDF is the one named in "hpke:enc".  The AEAD
       is the export-only AEAD.
 
-   *  The "info" input includes the "hpke:pk" attribute that the
-      answerer chose (tag, KEM and public key).  The KDF the answerer
-      chose is bound by HPKE itself, since its identifier is part of the
-      key schedule.
+   *  The "info" input is the concatenation of the following values from
+      the "hpke:pk" attribute that the answerer chose:
+
+      -  the HPKE KEM identifier, as two bytes in network byte order
+
+      -  the public key, after base64 decoding
 
    *  The other "hpke:pk" attributes are not part of "info"
       (Section 10.4).
@@ -574,8 +575,6 @@ Table of Contents
    *  The SRTP protection profile is not part of "info", because it can
       be negotiated after the context is established.  It is bound when
       SRTP keys are exported (Section 6.3).
-
-   *  The encoding of "info".
 
    *  Everything derived from the context is a secret export as defined
       in Section 5.3 of [HPKE].
