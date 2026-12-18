@@ -385,8 +385,7 @@ The combinations of KEM and KDF in these examples are ones for which
   profile, and the weight given to the offerer's order of preference.
 
 * "hpke:pk" attributes that the answerer cannot parse or whose KEM it
-  does not recognize are ignored, but are still covered by the binding
-  in {{key-derivation}}.
+  does not recognize are ignored.
 
 **Open questions:**
 
@@ -529,9 +528,12 @@ The combinations of KEM and KDF in these examples are ones for which
   chose, and the HPKE KDF is the one named in "hpke:enc".  The AEAD is
   the export-only AEAD.
 
-* The "info" input includes the "hpke:pk" attribute that the answerer
-  chose (tag, KEM and public key).  The KDF the answerer chose is bound
-  by HPKE itself, since its identifier is part of the key schedule.
+* The "info" input is the concatenation of the following values from the
+  "hpke:pk" attribute that the answerer chose:
+
+  * the HPKE KEM identifier, as two bytes in network byte order
+
+  * the public key, after base64 decoding
 
 * The other "hpke:pk" attributes are not part of "info"
   ({{sec-downgrade}}).
@@ -539,8 +541,6 @@ The combinations of KEM and KDF in these examples are ones for which
 * The SRTP protection profile is not part of "info", because it can be
   negotiated after the context is established.  It is bound when SRTP
   keys are exported ({{srtp-keys}}).
-
-* The encoding of "info".
 
 * Everything derived from the context is a secret export as defined
   in {{Section 5.3 of HPKE}}.
